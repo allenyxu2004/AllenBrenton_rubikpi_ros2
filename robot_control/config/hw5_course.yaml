@@ -1,0 +1,28 @@
+# The approved map is 9 ft square. Confirm the actual tag centers before driving.
+# Use x forward and y left for footprint vertices relative to the robot reference point.
+surveyed: false
+bounds_m: [0.0, 0.0, 2.7432, 2.7432]
+start_xy_heading_deg: [0.50, 0.50, 0.0]   # Example only. Survey and mark the actual pose.
+tag_size_m: 0.1524                         # Measure across the black square.
+landmarks_m:
+  0: [0.4572, 2.7432]
+  2: [2.2860, 2.7432]
+  3: [2.7432, 2.2860]
+  4: [2.7432, 0.4572]
+  5: [2.2860, 0.0]
+  6: [0.4572, 0.0]
+  7: [0.0, 0.4572]
+  8: [0.0, 2.2860]
+
+# Example outline and allowances for offline previews. Replace with measured values.
+footprint_xy_m: [[-0.13, -0.10], [0.13, -0.10], [0.13, 0.10], [-0.13, 0.10]]
+footprint_error_m: 0.005
+wall_margin_m: 0.02
+lane_reserve_m: 0.075  # Extra planned clearance for approach and turns, separate from the runtime guard.
+position_error_m: 0.12
+heading_error_deg: 6.0
+pivot_drift_m: 0.008
+speed_factor: 1.20  # Upper travel speed relative to the controller model.
+coast_m: 0.005      # Extra travel after the bridge sends zero.
+waypoint_tolerance_m: 0.055
+lane_spacing_m: 0.12  # Maximum gap between parallel lane centerlines.

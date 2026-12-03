@@ -87,6 +87,50 @@ def tag_incidence(translation, rotation):
     return math.degrees(math.acos(cosine))
 
 
+def observe_stopped_tag(tf, now, ros_now, stopped_at, stamps, landmarks, localizer, c, record):
+    """Apply a fresh, distinct mapped transform after motion has settled."""
+    tag = tag_id_from_frame(tf.child_frame_id)
+    stamp = tf.header.stamp.sec + tf.header.stamp.nanosec * 1e-9
+    age = ros_now - stamp
+    reason = None
+    if tag not in landmarks:
+        reason = 'unknown_tag'
+    elif tf.header.frame_id != c['camera_frame']:
+        reason = 'wrong_frame'
+    # Floating conversion of sec/nanosec can differ by a fraction of a
+    # microsecond at Unix epochs; this is not a future-frame allowance.
+    elif not math.isfinite(age) or not -1e-6 <= age <= c['max_observation_age_s']:
+        reason = 'stale_or_future'
+    elif now - age < stopped_at + c['settle_s']:
+        reason = 'before_settling'
+    elif stamp <= stamps.get(tag, -math.inf):
+        reason = 'duplicate_or_out_of_order'
+    if reason:
+        record('observation_rejected', tag=tag, reason=reason)
+        return
+    stamps[tag] = stamp
+    translation = tf.transform.translation
+    try:
+        incidence = tag_incidence(translation, tf.transform.rotation)
+        if incidence > c['max_tag_incidence_deg']:
+            record('observation_rejected', tag=tag, reason='grazing_view',
+                        incidence_deg=incidence, source_stamp_s=stamp)
+            return
+        forward, left = planar_observation(translation.x, translation.y, translation.z,
+                                           c['camera_forward_m'], c['camera_left_m'], c['camera_yaw_rad'])
+        if not 0.1 <= math.hypot(forward, left) <= c['max_tag_range_m']:
+            raise ValueError('out of range')
+    except ValueError:
+        record('observation_rejected', tag=tag, reason='invalid_pose_or_range')
+        return
+    noise = c['measurement_noise_m'] + c['range_noise_fraction'] * math.hypot(forward, left)
+    result = localizer.observe(tag, forward, left, noise)
+    record('observation', tag=tag, result=result, source_stamp_s=stamp, incidence_deg=incidence,
+           pose=localizer.x[:3].tolist(), covariance=localizer.P[:3, :3].tolist(),
+           diagnostics=localizer.last_diagnostics)
+    return now - max(0.0, age) if result == 'updated' else None
+
+
 class NavigationCore:
     """Single-thread-owned control state; only immutable planning runs in a worker."""
 
@@ -175,51 +219,14 @@ class NavigationCore:
         self.record('plan', generation=self.generation, objective=self.objective, **asdict(plan))
 
     def observe_tf(self, tf, now, ros_now):
-        """Accept only distinct mapped observations captured after settling."""
         if self.motion != STOP or self.finished:
             return
-        c = self.cfg
-        tag = tag_id_from_frame(tf.child_frame_id)
-        stamp = tf.header.stamp.sec + tf.header.stamp.nanosec * 1e-9
-        age = ros_now - stamp
-        reason = None
-        if tag not in self.course.landmarks:
-            reason = 'unknown_tag'
-        elif tf.header.frame_id != c['camera_frame']:
-            reason = 'wrong_frame'
-        # Floating conversion of sec/nanosec can differ by a fraction of a
-        # microsecond at Unix epochs; this is not a future-frame allowance.
-        elif not math.isfinite(age) or not -1e-6 <= age <= c['max_observation_age_s']:
-            reason = 'stale_or_future'
-        elif now - age < self.stopped_at + c['settle_s']:
-            reason = 'before_settling'
-        elif stamp <= self.stamps.get(tag, -math.inf):
-            reason = 'duplicate_or_out_of_order'
-        if reason:
-            self.record('observation_rejected', tag=tag, reason=reason)
-            return
-        self.stamps[tag] = stamp
-        translation = tf.transform.translation
-        try:
-            incidence = tag_incidence(translation, tf.transform.rotation)
-            if incidence > c['max_tag_incidence_deg']:
-                self.record('observation_rejected', tag=tag, reason='grazing_view',
-                            incidence_deg=incidence, source_stamp_s=stamp)
-                return
-            forward, left = planar_observation(translation.x, translation.y, translation.z,
-                                               c['camera_forward_m'], c['camera_left_m'], c['camera_yaw_rad'])
-            if not 0.1 <= math.hypot(forward, left) <= c['max_tag_range_m']:
-                raise ValueError('out of range')
-        except ValueError:
-            self.record('observation_rejected', tag=tag, reason='invalid_pose_or_range')
-            return
-        noise = c['measurement_noise_m'] + c['range_noise_fraction'] * math.hypot(forward, left)
-        result = self.localizer.observe(tag, forward, left, noise)
-        if result == 'updated':
-            self.last_tag = now - max(0.0, age)
-        self.record('observation', tag=tag, result=result, source_stamp_s=stamp, incidence_deg=incidence,
-                    pose=self.localizer.x[:3].tolist(), covariance=self.localizer.P[:3, :3].tolist(),
-                    diagnostics=self.localizer.last_diagnostics)
+        accepted_at = observe_stopped_tag(
+            tf, now, ros_now, self.stopped_at, self.stamps, self.course.landmarks,
+            self.localizer, self.cfg, self.record,
+        )
+        if accepted_at is not None:
+            self.last_tag = accepted_at
 
     def step(self, now, bridge_ready=True, publishers=1):
         """Return wheels every command tick, including zeros after a latched stop."""
