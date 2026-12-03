@@ -86,7 +86,7 @@ class Course:
     obstacles: tuple[Rectangle, ...]
     start: Point
     heading: float
-    goal: Point
+    goal: Point | None
     landmarks: dict[int, Point]
     tag_size: float = 0.1524
     resolution: float = 0.05  # Offline heatmap spacing only.
@@ -94,20 +94,22 @@ class Course:
     margin: float = 0.08
     waypoint_tolerance: float = 0.05
     voronoi_spacing: float = 0.025
+    planning_reserve: float = 0.0
 
     def __post_init__(self):
         numbers(self.bounds, 4)
         numbers(self.start, 2)
-        numbers(self.goal, 2)
+        if self.goal is not None:
+            numbers(self.goal, 2)
         values = (self.tag_size, self.resolution, self.robot_radius, self.margin,
-                  self.waypoint_tolerance, self.voronoi_spacing, self.heading)
+                  self.waypoint_tolerance, self.voronoi_spacing, self.heading, self.planning_reserve)
         if not all(map(math.isfinite, values)):
             raise ValueError('Course values must be finite')
         if min(self.tag_size, self.resolution, self.robot_radius,
                self.waypoint_tolerance, self.voronoi_spacing) <= 0:
             raise ValueError('Size, spacing, radius and tolerance must be positive')
-        if self.margin < 0:
-            raise ValueError('Margin must be nonnegative')
+        if min(self.margin, self.planning_reserve) < 0:
+            raise ValueError('Margin and planning reserve must be nonnegative')
         x0, y0, x1, y1 = self.bounds
         if x1 - x0 <= 2 * self.padding or y1 - y0 <= 2 * self.padding:
             raise ValueError('Workspace has no interior after reserve inflation')
@@ -126,12 +128,12 @@ class Course:
             if not x0 <= x <= x1 or not y0 <= y <= y1:
                 raise ValueError('Landmark centers must be inside workspace bounds')
         for name, point in [('start', self.start), ('goal', self.goal)]:
-            if not self.feasible(point, point):
+            if point is not None and not self.feasible(point, point):
                 raise ValueError(f'{name} is outside reserved free space')
 
     @property
     def padding(self):
-        return self.robot_radius + self.margin + self.waypoint_tolerance
+        return self.robot_radius + self.margin + self.waypoint_tolerance + self.planning_reserve
 
     @property
     def inset(self):

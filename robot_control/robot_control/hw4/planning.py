@@ -201,6 +201,8 @@ class VoronoiRoadmap(Roadmap):
 def build_roadmap(course, objective, check=None):
     if objective not in ('distance', 'safety'):
         raise ValueError('objective must be safety or distance')
+    if course.goal is None:
+        raise ValueError('Roadmap navigation requires a goal')
     return (VoronoiRoadmap if objective == 'safety' else VisibilityRoadmap)(course, check)
 
 

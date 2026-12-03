@@ -61,27 +61,39 @@ class SweepCourse:
     footprint: Footprint
     surveyed: bool
     lane_spacing: float
-    position_error: float
-    heading_error: float
-    pivot_drift: float
-    speed_factor: float
-    coast: float
-    wall_margin: float
 
     @property
     def lanes(self):
         left, bottom, right, top = self.geometry.inset
-        intervals = math.ceil((top - bottom) / self.lane_spacing)
-        lanes = []
-        for i in range(intervals + 1):
-            y = top if i == intervals else bottom + (top - bottom) * i / intervals
-            ends = ((left, y), (right, y))
-            lanes.append(ends if i % 2 == 0 else ends[::-1])
+        x, y = self.geometry.start
+        dx, dy = math.cos(self.geometry.heading), math.sin(self.geometry.heading)
+        limits = []
+        for center, direction, low, high in ((x, dx, left, right), (y, dy, bottom, top)):
+            if abs(direction) > EPS:
+                edge = high if direction > 0 else low
+                limits.append((edge - center) / direction)
+        distance = min(limits)
+        if distance <= self.geometry.waypoint_tolerance:
+            raise ValueError('Surveyed heading needs room for a straight first pass inside the inset')
+        first = (self.geometry.start, (x + distance * dx, y + distance * dy))
+        exit_y = first[1][1]
+        near, far = (bottom, top) if exit_y - bottom <= top - exit_y else (top, bottom)
+        first_is_sweep_row = abs(exit_y - y) <= EPS and abs(exit_y - near) <= self.lane_spacing
+        if first_is_sweep_row:
+            near = exit_y
+        intervals = math.ceil(abs(far - near) / self.lane_spacing)
+        rows = [near + (far - near) * i / intervals for i in range(int(first_is_sweep_row), intervals)]
+        rows.append(far)
+        lanes = [first]
+        enter_from_right = first[1][0] > (left + right) / 2
+        for i, row in enumerate(rows):
+            ends = ((left, row), (right, row))
+            lanes.append(ends[::-1] if (i % 2 == 0) == enter_from_right else ends)
         return tuple(lanes)
 
     @property
     def path(self):
-        return (self.geometry.start, *(point for lane in self.lanes for point in lane))
+        return tuple(point for lane in self.lanes for point in lane)
 
 
 def scalar(data, key, minimum=0.0):
@@ -99,23 +111,15 @@ def from_mapping(data):
         raise ValueError('surveyed must be true or false')
     bounds = numbers(data['bounds_m'], 4)
     x, y, heading = numbers(data['start_xy_heading_deg'], 3)
-    position_error = scalar(data, 'position_error_m')
-    heading_error = scalar(data, 'heading_error_deg')
-    if heading_error >= 90:
-        raise ValueError('heading_error_deg must be less than 90')
-    pivot_drift = scalar(data, 'pivot_drift_m')
     wall_margin = scalar(data, 'wall_margin_m')
     lane_reserve = scalar(data, 'lane_reserve_m')
     lane_spacing = scalar(data, 'lane_spacing_m', .01)
-    geometry = Course(bounds=bounds, obstacles=(), start=(x, y), heading=math.radians(heading),
-                      goal=((bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2),
+    geometry = Course(bounds=bounds, obstacles=(), start=(x, y), heading=math.radians(heading), goal=None,
                       landmarks={tag: numbers(point, 2) for tag, point in data['landmarks_m'].items()},
                       tag_size=scalar(data, 'tag_size_m', EPS), robot_radius=footprint.enclosing_radius,
-                      margin=wall_margin + position_error + pivot_drift + lane_reserve,
+                      margin=wall_margin, planning_reserve=lane_reserve,
                       waypoint_tolerance=scalar(data, 'waypoint_tolerance_m', EPS))
-    course = SweepCourse(geometry, footprint, surveyed, lane_spacing, position_error,
-                         math.radians(heading_error), pivot_drift,
-                         scalar(data, 'speed_factor', 1.0), scalar(data, 'coast_m'), wall_margin)
+    course = SweepCourse(geometry, footprint, surveyed, lane_spacing)
     if max(bounds[2] - bounds[0], bounds[3] - bounds[1]) / lane_spacing > 1000:
         raise ValueError('Lane spacing would produce more than 1000 intervals')
     points = course.path

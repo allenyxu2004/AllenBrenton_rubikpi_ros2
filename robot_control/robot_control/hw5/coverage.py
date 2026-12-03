@@ -33,9 +33,11 @@ class FloorGrid:
         mask = np.zeros(self.shape, dtype=bool)
         reach = radius - tracking_error - math.hypot(self.dx, self.dy) / 2
         if reach > 0:
-            for (x0, y0), (x1, _) in lanes:
-                dx = np.maximum(np.maximum(min(x0, x1) - self.x, self.x - max(x0, x1)), 0)
-                mask |= dx[None, :] ** 2 + (self.y[:, None] - y0) ** 2 <= reach ** 2
+            for (x0, y0), (x1, y1) in lanes:
+                dx, dy = self.x[None, :] - x0, self.y[:, None] - y0
+                vx, vy = x1 - x0, y1 - y0
+                t = np.clip((dx * vx + dy * vy) / (vx * vx + vy * vy), 0, 1)
+                mask |= (dx - t * vx) ** 2 + (dy - t * vy) ** 2 <= reach ** 2
         return mask
 
     def estimated(self, footprint, pulse_poses):

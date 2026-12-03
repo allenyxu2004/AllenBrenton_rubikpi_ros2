@@ -1,4 +1,4 @@
-# Provisional controller settings. Validate against the surveyed course before a full run.
+# Same wheel calibration and pulse timing as HW4.
 hw5_coverage:
   ros__parameters:
     forward_left: 0.25
@@ -12,7 +12,8 @@ hw5_coverage:
     right_rate_rps: 1.969739
     settle_s: 0.35
     observe_s: 0.25
-    max_tag_gap_s: 8.0
-    max_position_std_m: 0.12
-    max_heading_std_rad: 0.30
-    uncertainty_sigma: 2.0
+    min_pulse_s: 0.05
+    max_pulse_s: 0.15
+    max_position_std_m: 0.60
+    max_heading_std_rad: 0.80
+    max_tag_incidence_deg: 75.0

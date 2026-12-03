@@ -28,7 +28,7 @@ def read_run(path):
     survey['landmarks_m'] = {int(tag): point for tag, point in survey['landmarks_m'].items()}
     course = from_mapping(survey)
     lanes = tuple((numbers(a, 2), numbers(b, 2)) for a, b in config['lanes_m'])
-    if not lanes or any(a[1] != b[1] or a[0] == b[0] or not course.geometry.feasible(a, b) for a, b in lanes):
+    if not lanes or any(a == b or not course.geometry.feasible(a, b) for a, b in lanes):
         raise ValueError('Run log has invalid planned lanes')
     pulses = [(numbers(row['start_pose'], 3), numbers(row['end_pose'], 3))
               for row in rows if row['event'] == 'pulse_end']

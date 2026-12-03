@@ -8,7 +8,8 @@ import unittest
 
 from test_hw4 import transform
 
-from robot_control.hw5.control import CoverageCore, PERIOD, STOP
+from robot_control.hw4.control import PERIOD, STOP
+from robot_control.hw5.control import CoverageCore
 from robot_control.hw5.course import Footprint, read_survey
 from robot_control.hw5.coverage import FloorGrid
 
@@ -20,11 +21,18 @@ class CoverageTests(unittest.TestCase):
         _, course = read_survey(COURSE)
         self.assertEqual(set(course.geometry.landmarks), {0, 2, 3, 4, 5, 6, 7, 8})
         self.assertEqual(course.geometry.bounds, (0, 0, 2.7432, 2.7432))
-        self.assertEqual(course.lanes[0][0], course.geometry.inset[:2])
-        self.assertAlmostEqual(course.lanes[-1][0][1], course.geometry.inset[3])
+        self.assertEqual(course.geometry.start, (0.4572, 0.4572))
+        self.assertIsNone(course.geometry.goal)
+        self.assertEqual(course.lanes[0], (course.geometry.start,
+                                           (course.geometry.inset[2], course.geometry.start[1])))
+        self.assertEqual(course.lanes[1][0][0], course.geometry.inset[2])
+        self.assertGreater(course.lanes[1][0][1], course.lanes[0][1][1])
+        rows = [a[1] for a, _ in course.lanes]
+        self.assertAlmostEqual(rows[0], course.geometry.start[1])
+        self.assertAlmostEqual(rows[-1], course.geometry.inset[3])
+        self.assertTrue(all(0 < b - a <= course.lane_spacing for a, b in zip(rows, rows[1:])))
         for a, b in zip(course.lanes, course.lanes[1:]):
             self.assertEqual(a[1][0], b[0][0])
-            self.assertLessEqual(b[0][1] - a[1][1], course.lane_spacing)
 
     def test_polygon_radii_and_invalid_outline(self):
         footprint = Footprint(((-.2, -.1), (.2, -.1), (.2, .1), (-.2, .1)), .01)
@@ -50,11 +58,15 @@ class CoverageTests(unittest.TestCase):
         partial = grid.guaranteed(lanes[:1], .65, .1)
         self.assertLess(partial.mean(), full.mean())
         self.assertFalse(grid.guaranteed(lanes, .1, .1).any())
+        diagonal = grid.guaranteed([((1., 1.), (8., 8.))], .2, .05)
+        self.assertTrue(diagonal[80, 80])
+        self.assertFalse(diagonal[80, 100])
 
 
 class ControllerTests(unittest.TestCase):
-    def make_core(self, **settings):
-        _, course = read_survey(COURSE)
+    def make_core(self, course=None, **settings):
+        if course is None:
+            _, course = read_survey(COURSE)
         events = []
         core = CoverageCore(replace(course, surveyed=True), drive=True, settings=settings,
                             record=lambda event, **fields: events.append((event, fields)))
@@ -66,33 +78,43 @@ class ControllerTests(unittest.TestCase):
             CoverageCore(course, drive=True)
         self.assertEqual(CoverageCore(course).step(2), STOP)
 
-    def test_guard_checks_watchdog_and_pivot_envelope(self):
+    def test_wall_margin_latches_stop_before_turning(self):
         core, events = self.make_core()
-        core.localizer.x[:3] = [.34, 1, math.pi]
-        self.assertFalse(core.command('forward', .3, .6))
-        self.assertEqual(core.wheels, STOP)
-        self.assertTrue(core.command('left', .3, .6))
-        core.stop(1.)
-        core.localizer.x[0] = .30
-        self.assertFalse(core.command('left', .3, 1.6))
-        self.assertEqual([event for event, _ in events], ['pulse'])
+        core.step(.61)
+        core.localizer.x[:3] = [.23, 1, math.pi]
+        self.assertEqual(core.step(.66), STOP)
+        self.assertEqual(core.outcome, 'fault')
+        self.assertFalse(any(event == 'pulse' for event, _ in events))
+        self.assertIn('wall margin', events[-1][1]['reason'])
 
-    def test_missing_tag_and_timing_gap_latch_stop(self):
-        core, _ = self.make_core(max_scan_pulses=1)
-        self.assertNotEqual(core.step(.61), STOP)  # A checked startup scan.
-        self.assertEqual(core.step(.80), STOP)
+    def test_timing_gap_latches_stop(self):
+        core, _ = self.make_core()
+        core.step(.61)
+        self.assertNotEqual(core.step(.66), STOP)
+        self.assertEqual(core.step(.85), STOP)
         self.assertEqual(core.outcome, 'fault')
         self.assertEqual(core.step(10.), STOP)
-        core, events = self.make_core(max_scan_pulses=1, max_pulse_s=.05)
+
+    def test_missing_tag_keeps_advancing_past_old_scan_timeout(self):
+        core, events = self.make_core()
         core.step(.61)
-        core.step(.66)
-        self.assertEqual(core.step(1.27), STOP)
-        self.assertEqual(events[-1][1]['reason'], 'Tag scan exhausted')
+        wheels = core.step(.66)
+        self.assertTrue(all(wheel > 0 for wheel in wheels))
+        for tick in range(1, 201):
+            core.step(.66 + tick * PERIOD)
+        pulses = [fields for event, fields in events if event == 'pulse']
+        self.assertTrue(pulses)
+        self.assertTrue(all(pulse['action'] == 'forward' for pulse in pulses))
+        self.assertIsNone(core.outcome)
+        self.assertIsNone(core.last_tag)
+        self.assertIsNone(core.executor)
+        self.assertEqual(core.target, 1)
+        self.assertGreater(core.pose[0], core.course.start[0] + .35)
 
     def test_completed_sweep_with_synthetic_mapped_observations(self):
         core, events = self.make_core()
         # Supply ideal mapped observations within a simulated forward field of view.
-        view = SimpleNamespace(course=core.course.geometry, localizer=core.localizer, cfg=core.cfg)
+        view = SimpleNamespace(course=core.course, localizer=core.localizer, cfg=core.cfg)
         for tick in range(1, 24001):
             now = tick * PERIOD
             if tick % 2 == 0 and core.motion == STOP and now >= core.stopped_at + core.cfg['settle_s']:
@@ -108,7 +130,8 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(wheels, STOP)
         self.assertEqual([fields['lane'] for event, fields in events if event == 'lane_complete'],
                          list(range(len(core.lanes))))
-        self.assertTrue(all(fields['residual_clearance_m'] > 0 for event, fields in events if event == 'pulse'))
+        arrived = [fields['target'] for event, fields in events if event == 'waypoint']
+        self.assertEqual(arrived, list(range(1, len(core.points) - 1)))
 
 
 if __name__ == '__main__':

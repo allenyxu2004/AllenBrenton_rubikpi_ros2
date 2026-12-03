@@ -28,24 +28,26 @@ class CoverageNode(Node):
         drive = self.declare_parameter('drive', False).value
         settings = {key: self.declare_parameter(key, value).value for key, value in DEFAULTS.items()}
         self.started = time.monotonic()
+        self.log = ReportLog(settings['log_directory'], self.get_logger(), prefix='hw5_coverage')
+        self.record('config', software_version=__version__, schema_version=1, drive=drive,
+                    survey=data, settings=settings, lanes_m=course.lanes)
         self.core = CoverageCore(course, drive, settings, self.started, self.record)
         self.commands = self.create_publisher(Float32MultiArray, 'motor_commands', 1) if drive else None
         self.pose = self.create_publisher(PoseWithCovarianceStamped, 'hw5/pose', 10)
         self.path = self.create_publisher(Path, 'hw5/path',
                                           QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
-        self.log = ReportLog(settings['log_directory'], self.get_logger(), prefix='hw5_coverage')
-        self.record('config', software_version=__version__, schema_version=1, drive=drive,
-                    survey=data, settings=settings, lanes_m=self.core.lanes)
         self.publish_path(course.path)
         self.create_subscription(TFMessage, '/tf', self.on_tf, qos_profile_sensor_data)
         self.create_timer(PERIOD, self.tick)
         self.get_logger().info(f'HW5 v{__version__} | {len(self.core.lanes)} lanes | drive={drive}')
 
     def record(self, event, **fields):
+        if event == 'fault':
+            fields['pose'] = [v if math.isfinite(v) else None for v in fields['pose']]
         self.log.write(dict(event=event, elapsed_s=time.monotonic() - self.started, **fields))
         if event == 'fault':
             self.get_logger().error(fields['reason'])
-        elif event in ('complete', 'recovery'):
+        elif event == 'complete':
             self.get_logger().info(fields['reason'])
 
     def publish_path(self, points):
@@ -103,7 +105,7 @@ class CoverageNode(Node):
 
     def fail(self, now, callback, error):
         self.publish_stop()
-        self.core.finish(now, 'fault', f'{callback} failed: {error}')
+        self.core.fault(now, f'{callback} failed: {error}')
 
 
 def main(args=None):
@@ -117,7 +119,7 @@ def main(args=None):
     finally:
         if node is not None:
             node.publish_stop()
-            node.core.finish(time.monotonic(), 'incomplete', 'Shutdown before all lanes were traversed')
+            node.core.mark_incomplete(time.monotonic())
             node.log.close()
             node.destroy_node()
         if rclpy.ok():

@@ -132,10 +132,10 @@ def observe_stopped_tag(tf, now, ros_now, stopped_at, stamps, landmarks, localiz
 
 
 class NavigationCore:
-    """Single-thread-owned control state; only immutable planning runs in a worker."""
+    """Follow ordered waypoints using a surveyed map, poses, and timed wheel pulses."""
 
     def __init__(self, course, objective='safety', drive=False, settings=None,
-                 now=0.0, record=None, executor=None):
+                 now=0.0, record=None, executor=None, waypoint_path=None):
         self.course = course
         self.objective = objective
         if objective not in ('safety', 'distance'):
@@ -147,7 +147,16 @@ class NavigationCore:
         self.localizer = FixedMapLocalizer(course, c['translation_noise'], c['rotation_noise'],
                                            c['innovation_gate'])
         self.record = record or (lambda event, **fields: None)
-        self.executor = executor or ThreadPoolExecutor(max_workers=1, thread_name_prefix='hw4-plan')
+        self.fixed_path = None if waypoint_path is None else tuple(waypoint_path)
+        if self.fixed_path is not None:
+            if (len(self.fixed_path) < 2 or self.fixed_path[0] != course.start
+                    or not all(course.feasible(a, b) for a, b in zip(self.fixed_path, self.fixed_path[1:]))):
+                raise ValueError('Waypoint path must start at the surveyed pose and stay in reserved free space')
+        elif course.goal is None:
+            raise ValueError('Roadmap navigation requires a goal')
+        self.executor = executor
+        if self.fixed_path is None and self.executor is None:
+            self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix='hw4-plan')
         self.start = self.previous = self.stopped_at = now
         self.next_decision = now + c['settle_s'] + c['observe_s']
         self.motion = self.wheels = STOP
@@ -163,7 +172,14 @@ class NavigationCore:
         self.record('start_anchor', pose=self.localizer.x[:3].tolist(),
                     covariance=self.localizer.P[:3, :3].tolist(),
                     release='first translational prediction; alignment pivots retain x/y')
-        self.request_plan(now, 'startup')
+        if self.fixed_path is None:
+            self.request_plan(now, 'startup')
+
+    @property
+    def points(self):
+        if self.fixed_path is not None:
+            return self.fixed_path
+        return None if self.plan is None else self.plan.points
 
     def stop(self, now):
         self.motion = self.wheels = STOP
@@ -184,6 +200,9 @@ class NavigationCore:
 
     def request_plan(self, now, reason):
         if self.future is not None or self.finished:
+            return
+        if self.fixed_path is not None:
+            self.fault(now, reason)
             return
         self.stop(now)
         self.plan = None
@@ -236,7 +255,7 @@ class NavigationCore:
         if not valid_estimate(self.localizer):
             self.fault(now, 'Invalid pose or covariance')
             return STOP
-        if dt < 0 or (self.motion != STOP and dt >= WATCHDOG - EPS):
+        if not math.isfinite(dt) or dt < 0 or (self.motion != STOP and dt >= WATCHDOG - EPS):
             self.fault(now, 'Control timing gap while moving or monotonic clock reversal')
             return STOP
         if self.motion != STOP:
@@ -254,7 +273,7 @@ class NavigationCore:
             # with a slightly early timer callback and adding an entire extra tick.
             self.pulse_ticks_left -= 1
             if self.pulse_ticks_left <= 0:
-                self.stop(now)
+                self.end_pulse(now)
         self.poll_plan(now)
         if not self.drive or self.finished:
             return STOP
@@ -263,8 +282,11 @@ class NavigationCore:
             self.fault(now, 'Another motor_commands publisher is active')
         elif self.run_started is None:
             if now - self.start > c['startup_timeout_s']:
-                self.fault(now, 'Startup timeout waiting for plan, mapped tag or motor bridge')
-            elif (bridge_ready and self.plan is not None and self.last_tag is not None
+                reason = ('Startup timeout waiting for the motor bridge' if self.fixed_path is not None
+                          else 'Startup timeout waiting for plan, mapped tag or motor bridge')
+                self.fault(now, reason)
+            elif (bridge_ready and self.points is not None
+                  and (self.fixed_path is not None or self.last_tag is not None)
                   and now >= self.next_decision):
                 self.run_started = now
                 self.record('run_start', generation=self.generation)
@@ -275,7 +297,7 @@ class NavigationCore:
         elif (max(self.localizer.P[0, 0], self.localizer.P[1, 1]) > c['max_position_std_m'] ** 2
               or self.localizer.P[2, 2] > c['max_heading_std_rad'] ** 2):
             self.fault(now, 'Pose uncertainty exceeded its global limit')
-        elif self.motion == STOP and self.plan is not None and now >= self.next_decision:
+        elif self.motion == STOP and self.points is not None and now >= self.next_decision:
             self.decide(now)
         return self.wheels
 
@@ -288,25 +310,14 @@ class NavigationCore:
         if self.course.clearance(point, point) <= minimum:
             self.fault(now, 'Estimated robot footprint intersects the obstacle/wall margin')
             return
-        goal = self.plan.points[self.target]
-        action, error = action_to_goal(self.localizer.x[:3], goal,
+        points = self.points
+        waypoint = points[self.target]
+        action, error = action_to_goal(self.localizer.x[:3], waypoint,
                                        self.course.waypoint_tolerance, c['heading_tolerance_rad'])
         if action == 'arrived':
-            if self.target == len(self.plan.points) - 1:
-                self.finished = True
-                self.outcome = 'complete'
-                self.motion = self.wheels = STOP
-                self.record('complete', run_s=now - self.run_started,
-                            generation=self.generation, pose=self.localizer.x[:3].tolist())
-            else:
-                following = self.plan.points[self.target + 1]
-                if self.course.clearance(point, following) <= minimum:
-                    self.request_plan(now, 'Next waypoint connector crosses an obstacle')
-                    return
-                self.record('waypoint', target=self.target, generation=self.generation)
-                self.target += 1
+            self.arrive(now, points, point, minimum)
             return
-        if self.course.clearance(point, goal) <= minimum:
+        if self.course.clearance(point, waypoint) <= minimum:
             self.request_plan(now, 'Corrected waypoint connector crosses an obstacle')
             return
         speed = c['forward_speed_mps'] if action == 'forward' else c[f'{action}_rate_rps']
@@ -329,8 +340,25 @@ class NavigationCore:
         self.record('pulse', action=action, ticks=ticks, duration_s=ticks * PERIOD,
                     waypoint=self.target, wheels=self.wheels, generation=self.generation)
 
+    def arrive(self, now, points, point, minimum):
+        if self.target == len(points) - 1:
+            self.finished = True
+            self.outcome = 'complete'
+            self.motion = self.wheels = STOP
+            self.record('complete', run_s=now - self.run_started,
+                        generation=self.generation, pose=self.localizer.x[:3].tolist())
+        elif self.course.clearance(point, points[self.target + 1]) <= minimum:
+            self.request_plan(now, 'Next waypoint connector crosses an obstacle')
+        else:
+            self.record('waypoint', target=self.target, generation=self.generation)
+            self.target += 1
+
+    def end_pulse(self, now):
+        self.stop(now)
+
     def close(self):
         self.cancel.set()
         if self.future is not None:
             self.future.cancel()
-        self.executor.shutdown(wait=False, cancel_futures=True)
+        if self.executor is not None:
+            self.executor.shutdown(wait=False, cancel_futures=True)
