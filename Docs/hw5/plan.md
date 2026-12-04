@@ -4,34 +4,38 @@ Build a ROS 2 coverage controller for the approved 9 ft × 9 ft course. The robo
 
 ## Course and landmark layout
 
-Top-down view of the [area specifications](area_specs.txt). Arrows show which way the faces point. The origin is at the lower-left corner, +x is right, and +y is up. Each tag center is 1.5 ft along its wall from the nearest corner.
+Top-down view of the [area specifications](area_specs.txt). Arrows show which way the faces point. The origin is at the lower-left corner, +x is right, and +y is up. Tags near corners are 1.5 ft along their walls from the nearest corner. Tags 21–24 are mapped to the wall midpoints shown in the sketch, 4.5 ft from either corner.
 
-The robot now starts with its center 1.5 ft (0.4572 m) from both the left and bottom walls, facing right at 0°. The [earlier starting configuration](starting_configuration.png) illustrates how to measure the offsets using a 0.50 m example and shows the original tag labels. Use the IDs in the diagram and table below for setup.
+The robot starts with its center 1.5 ft (0.4572 m) from both the left and bottom walls, facing right at 0°. The [starting configuration diagram](starting_configuration.png) shows the twelve-tag layout and illustrates how to measure the offsets using a 0.50 m example.
 
 ```text
    +y
     ^
-        (0,9)     0 v                        v 2     (9,9)
+        (0,9)     0 v          21 v          v 2     (9,9)
               +------------------------------------+
           9 > |                                    | < 3
               |                                    |
-              |                                    |
+         24 > |                                    | < 22
               |                                    |
               |                                    |
           8 > |                                    | < 4
               +------------------------------------+  --> +x
-        (0,0)     7 ^                        ^ 5     (9,0)
+        (0,0)     7 ^          23 ^          ^ 5     (9,0)
 ```
 
 | Tag | Wall | Center (ft) | Center (m) | Faces |
 |---|---|---:|---:|---|
 | 0 | Top | (1.5, 9) | (0.4572, 2.7432) | Down (−y) |
+| 21 | Top | (4.5, 9) | (1.3716, 2.7432) | Down (−y) |
 | 2 | Top | (7.5, 9) | (2.2860, 2.7432) | Down (−y) |
 | 3 | Right | (9, 7.5) | (2.7432, 2.2860) | Left (−x) |
+| 22 | Right | (9, 4.5) | (2.7432, 1.3716) | Left (−x) |
 | 4 | Right | (9, 1.5) | (2.7432, 0.4572) | Left (−x) |
 | 5 | Bottom | (7.5, 0) | (2.2860, 0.0000) | Up (+y) |
+| 23 | Bottom | (4.5, 0) | (1.3716, 0.0000) | Up (+y) |
 | 7 | Bottom | (1.5, 0) | (0.4572, 0.0000) | Up (+y) |
 | 8 | Left | (0, 1.5) | (0.0000, 0.4572) | Right (+x) |
+| 24 | Left | (0, 4.5) | (0.0000, 1.3716) | Right (+x) |
 | 9 | Left | (0, 7.5) | (0.0000, 2.2860) | Right (+x) |
 
 The interior is clear. Encode the four surveyed perimeter lines as virtual walls in the course map and use the localized robot pose to enforce them. AprilTag observations correct the robot pose against the fixed surveyed landmark positions. Choose and mark a repeatable start pose inside the inset, facing along a clear straight pass. Record the physical start pose and measured tag centers in the course YAML. Verify the tag size, camera extrinsics, and usable viewing distances from that pose and along the first pass.
@@ -74,7 +78,7 @@ flowchart TD
 
 | Step | Work | Acceptance evidence |
 |---|---|---|
-| 1. Survey and configure | Record measured walls, tag centers and size, start pose, the robot outline relative to its localization reference point, and margins. Derive the coverage and enclosing radii from the outline. Check detector output and camera scale while stationary. | All eight IDs match the diagram and surveyed wall assignments. Pose observations agree with surveyed checkpoints within the tolerance selected for driving. |
+| 1. Survey and configure | Record measured walls, tag centers and size, start pose, the robot outline relative to its localization reference point, and margins. Derive the coverage and enclosing radii from the outline. Check detector output and camera scale while stationary. | All twelve IDs match the diagram and surveyed wall assignments. Pose observations agree with surveyed checkpoints within the tolerance selected for driving. |
 | 2. Generate and preview | Build the sweep and preview it over the map with `drive:=false`. Exercise small rectangles, invalid margins, and blocked connectors offline. Compute the full-floor coverage lower bound for candidate spacing and measured or provisional radii and errors. | Lanes span the target, all planned segments pass the clearance check, and the preview identifies which parameter ranges can reach 90%. |
 | 3. Integrate and test control | Inject tag dropout, bad poses, bad timing, and unsafe candidate pulses in offline tests. Drive a single lane and verify a turn and intervention near a marked virtual wall on the robot. | The shared navigator follows waypoint order, rejects unsafe motions, and publishes zero wheel commands when stopped. |
 | 4. Run and measure | Run the full sweep from the marked start. Log time, pose and covariance, tag observations, waypoints, commands, and stop reason. Capture a video and collect an independent tracking reference where feasible. | Plot planned and estimated driven trajectories with walls, tag IDs, and coverage overlay. Report estimated full-floor coverage, the supported lower bound, run time, and completed lanes. Label partial runs with their stop reason. |

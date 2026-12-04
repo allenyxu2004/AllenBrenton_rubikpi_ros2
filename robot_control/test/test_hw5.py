@@ -28,6 +28,10 @@ class CoverageTests(unittest.TestCase):
             7: (0.4572, 0.0),
             8: (0.0, 0.4572),
             9: (0.0, 2.2860),
+            21: (1.3716, 2.7432),
+            22: (2.7432, 1.3716),
+            23: (1.3716, 0.0),
+            24: (0.0, 1.3716),
         })
         self.assertEqual(course.geometry.bounds, (0, 0, 2.7432, 2.7432))
         self.assertEqual(course.geometry.start, (0.4572, 0.4572))

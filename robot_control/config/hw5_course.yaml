@@ -13,6 +13,11 @@ landmarks_m:
   7: [0.4572, 0.0]
   8: [0.0, 0.4572]
   9: [0.0, 2.2860]
+  # Wall midpoints shown in the area specs, 4.5 ft from either corner.
+  21: [1.3716, 2.7432]
+  22: [2.7432, 1.3716]
+  23: [1.3716, 0.0]
+  24: [0.0, 1.3716]
 
 # Example outline and allowances for offline previews. Replace with measured values.
 footprint_xy_m: [[-0.13, -0.10], [0.13, -0.10], [0.13, 0.10], [-0.13, 0.10]]
