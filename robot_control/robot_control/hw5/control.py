@@ -2,6 +2,8 @@
 
 import math
 
+import numpy as np
+
 from robot_control.hw4.control import DEFAULTS as HW4_DEFAULTS, NavigationCore, PERIOD
 from robot_control.slam.trajectory import action_to_heading
 
@@ -12,12 +14,16 @@ DEFAULTS = dict(
     right_left=0.44, right_right=-0.39, right_rate_rps=1.570796,
     max_forward_pulse_s=0.50,
     max_position_correction_m=0.30,
+    innovation_gate=16.0,
     log_directory='~/.ros/hw5', route_timeout_s=1800.0,
 )
 del DEFAULTS['planning_timeout_s']
 
 QUARTER_TURN_S = 1.0
 TURN_OBSERVATION_TIMEOUT_S = 3.0
+MIN_TAG_PAIR_SPACING_M = 0.75
+MAX_TAG_PAIR_SPACING_ERROR_M = 0.12
+MAX_TURN_HEADING_CORRECTION_RAD = math.pi / 3
 
 
 class CoverageCore(NavigationCore):
@@ -29,6 +35,8 @@ class CoverageCore(NavigationCore):
         self.aligned_lane_target = None
         self.last_pulse_target = None
         self.turn_stopped_at = None
+        self.turn_frame_stamp = None
+        self.turn_outliers = {}
         self.pulse_start = None
         self.report = record or (lambda event, **fields: None)
         super().__init__(course.geometry, drive=drive, settings=dict(DEFAULTS, **(settings or {})),
@@ -38,9 +46,53 @@ class CoverageCore(NavigationCore):
     def pose(self):
         return self.localizer.x[:3].tolist()
 
+    def observe_tf(self, tf, now, ros_now):
+        observation = super().observe_tf(tf, now, ros_now)
+        if (observation is None or observation.result != 'outlier' or self.turn_stopped_at is None
+                or self.turn_heading_confirmed()):
+            return
+        if self.turn_frame_stamp != observation.source_stamp_s:
+            self.turn_frame_stamp = observation.source_stamp_s
+            self.turn_outliers.clear()
+        self.recover_turn_heading(observation)
+        self.turn_outliers[observation.tag] = np.asarray(observation.measurement)
+
+    def turn_heading_confirmed(self):
+        return self.last_tag is not None and self.last_tag >= self.turn_stopped_at + self.cfg['settle_s']
+
+    def recover_turn_heading(self, observation):
+        measured = np.asarray(observation.measurement)
+        mapped = np.asarray(self.course.landmarks[observation.tag])
+        position_limit = self.cfg['max_position_correction_m'] or DEFAULTS['max_position_correction_m']
+        for tag, other_measured in self.turn_outliers.items():
+            other_mapped = np.asarray(self.course.landmarks[tag])
+            measured_delta, mapped_delta = measured - other_measured, mapped - other_mapped
+            spacing = math.hypot(*mapped_delta)
+            if (spacing < MIN_TAG_PAIR_SPACING_M
+                    or abs(math.hypot(*measured_delta) - spacing) > MAX_TAG_PAIR_SPACING_ERROR_M):
+                continue
+            heading = math.remainder(math.atan2(mapped_delta[1], mapped_delta[0])
+                                     - math.atan2(measured_delta[1], measured_delta[0]), math.tau)
+            correction = math.remainder(heading - self.localizer.x[2], math.tau)
+            if abs(correction) > MAX_TURN_HEADING_CORRECTION_RAD:
+                continue
+            c, s = math.cos(heading), math.sin(heading)
+            rotation = np.array([[c, -s], [s, c]])
+            position = (mapped + other_mapped - rotation @ (measured + other_measured)) / 2
+            if (math.hypot(*(position - self.localizer.x[:2])) > position_limit
+                    or self.course.clearance(position, position) <= self.course.robot_radius + self.course.margin):
+                continue
+            # Use the pair to aim the next pivot. Only the normal filter updates XY and covariance.
+            self.localizer.x[2] = heading
+            self.last_tag = observation.captured_at
+            self.report('turn_heading_recovered', tags=[tag, observation.tag],
+                        source_stamp_s=observation.source_stamp_s, pose=self.pose,
+                        pair_position_m=position.tolist(), heading_correction_rad=correction)
+            return
+
     def decide(self, now):
         if self.turn_stopped_at is not None:
-            if self.last_tag is None or self.last_tag < self.turn_stopped_at + self.cfg['settle_s']:
+            if not self.turn_heading_confirmed():
                 if now - self.turn_stopped_at >= TURN_OBSERVATION_TIMEOUT_S:
                     self.fault(now, 'No fresh AprilTag pose after the lane-change turn')
                 return
@@ -110,6 +162,8 @@ class CoverageCore(NavigationCore):
         turned = self.motion[1] != 0.
         if turned and self.target > 1 and self.target != self.aligned_lane_target:
             self.turn_stopped_at = now
+            self.turn_frame_stamp = None
+            self.turn_outliers.clear()
         self.report('pulse_end', start_pose=self.pulse_start, end_pose=self.pose,
                     lane=self.target // 2, turn=turned)
         super().end_pulse(now)

@@ -5,6 +5,7 @@ from copy import deepcopy
 from dataclasses import asdict, replace
 import math
 from threading import Event
+from typing import NamedTuple
 
 import numpy as np
 
@@ -17,6 +18,16 @@ from robot_control.slam.trajectory import action_to_goal
 PERIOD = 0.05
 WATCHDOG = 0.15
 STOP = (0.0, 0.0)
+
+
+class TagObservation(NamedTuple):
+    tag: int
+    source_stamp_s: float
+    captured_at: float
+    measurement: tuple[float, float]
+    result: str
+
+
 # Values copied explicitly from the prior HW4 runtime. HW3 behavior is unchanged.
 DEFAULTS = dict(
     camera_frame='camera_frame', camera_forward_m=0.0889, camera_left_m=0.0, camera_yaw_rad=0.0,
@@ -94,7 +105,7 @@ def tag_incidence(translation, rotation):
 
 
 def observe_stopped_tag(tf, now, ros_now, stopped_at, stamps, landmarks, localizer, c, record):
-    """Process a settled tag and return its update result and capture time."""
+    """Process a settled tag and return its measurement and update result."""
     tag = tag_id_from_frame(tf.child_frame_id)
     stamp = tf.header.stamp.sec + tf.header.stamp.nanosec * 1e-9
     age = ros_now - stamp
@@ -134,7 +145,7 @@ def observe_stopped_tag(tf, now, ros_now, stopped_at, stamps, landmarks, localiz
     record('observation', tag=tag, result=result, source_stamp_s=stamp, incidence_deg=incidence,
            pose=localizer.x[:3].tolist(), covariance=localizer.P[:3, :3].tolist(),
            diagnostics=localizer.last_diagnostics)
-    return result, now - max(0.0, age)
+    return TagObservation(tag, stamp, now - max(0.0, age), (forward, left), result)
 
 
 class NavigationCore:
@@ -253,12 +264,12 @@ class NavigationCore:
         )
         if observation is None:
             return
-        result, captured_at = observation
-        if result == 'updated':
-            self.last_tag = captured_at
-        elif result == 'position_jump' and self.drive:
+        if observation.result == 'updated':
+            self.last_tag = observation.captured_at
+        elif observation.result == 'position_jump' and self.drive:
             correction = self.localizer.last_diagnostics['position_correction_m']
             self.fault(now, f'AprilTag update would move the position estimate by {correction:.2f} m')
+        return observation
 
     def step(self, now, bridge_ready=True, publishers=1):
         """Return wheels every command tick, including zeros after a latched stop."""

@@ -209,6 +209,35 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(core.step(5.55), STOP)
         self.assertIn('No fresh AprilTag pose', events[-1][1]['reason'])
 
+    def test_lane_turn_recovers_heading_from_two_outliers_in_one_frame(self):
+        core, events = self.make_core(innovation_gate=9.21)
+        core.step(.61)
+        core.target = 9
+        core.stop(1.)
+        core.turn_stopped_at = 1.
+        core.localizer.position_anchored = False
+        core.localizer.x[:3] = [.38, 1.52, 0.]
+        core.localizer.P[:3, :3] = np.diag([.005, .005, .025])
+        predicted_covariance = core.localizer.P.copy()
+        view = SimpleNamespace(course=core.course, cfg=core.cfg,
+                               localizer=SimpleNamespace(x=[.36, 1.59, math.radians(32.5)]))
+
+        core.observe_tf(transform(view, 1.6, tag=21), 1.6, 1.6)
+        self.assertEqual(events[-1][1]['result'], 'outlier')
+        core.observe_tf(transform(view, 1.7, tag=22), 1.7, 1.7)
+        self.assertEqual(events[-1][1]['result'], 'outlier')
+        self.assertIsNone(core.last_tag)
+        self.assertEqual(core.step(1.71), STOP)
+
+        core.observe_tf(transform(view, 1.71, tag=21, stamp=1.7), 1.71, 1.71)
+        self.assertEqual(events[-2][1]['result'], 'outlier')
+        self.assertEqual(events[-1][0], 'turn_heading_recovered')
+        self.assertAlmostEqual(math.degrees(core.pose[2]), 32.5)
+        self.assertEqual(core.pose[:2], [.38, 1.52])
+        np.testing.assert_array_equal(core.localizer.P, predicted_covariance)
+        self.assertEqual(core.step(1.76), (.44, -.39))
+        self.assertEqual(events[-1][1]['ticks'], 3)
+
     def test_missing_tag_keeps_advancing_past_old_scan_timeout(self):
         core, events = self.make_core()
         core.step(.61)
