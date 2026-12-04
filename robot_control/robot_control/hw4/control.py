@@ -318,6 +318,15 @@ class NavigationCore:
         return action_to_goal(self.localizer.x[:3], waypoint,
                               self.course.waypoint_tolerance, self.cfg['heading_tolerance_rad'])
 
+    def pulse_ticks(self, action, error, speed):
+        c = self.cfg
+        maximum_pulse_s = c['max_pulse_s']
+        if action == 'forward':
+            maximum_pulse_s = c.get('max_forward_pulse_s', maximum_pulse_s)
+        minimum_ticks = round(c['min_pulse_s'] / PERIOD)
+        maximum_ticks = round(maximum_pulse_s / PERIOD)
+        return max(minimum_ticks, min(maximum_ticks, round(error / (speed * PERIOD))))
+
     def decide(self, now):
         c = self.cfg
         point = tuple(self.localizer.x[:2])
@@ -337,14 +346,10 @@ class NavigationCore:
             self.request_plan(now, 'Corrected waypoint connector crosses an obstacle')
             return
         speed = c['forward_speed_mps'] if action == 'forward' else c[f'{action}_rate_rps']
-        minimum_ticks = round(c['min_pulse_s'] / PERIOD)
-        maximum_pulse_s = c['max_pulse_s']
-        if action == 'forward':
-            maximum_pulse_s = c.get('max_forward_pulse_s', maximum_pulse_s)
-        maximum_ticks = round(maximum_pulse_s / PERIOD)
-        ticks = max(minimum_ticks, min(maximum_ticks, round(error / (speed * PERIOD))))
+        ticks = self.pulse_ticks(action, error, speed)
         if action == 'forward':
             theta = self.localizer.x[2]
+            minimum_ticks = round(c['min_pulse_s'] / PERIOD)
             for ticks in range(ticks, minimum_ticks - 1, -1):
                 reach = speed * (ticks * PERIOD + WATCHDOG)
                 end = (point[0] + reach * math.cos(theta), point[1] + reach * math.sin(theta))

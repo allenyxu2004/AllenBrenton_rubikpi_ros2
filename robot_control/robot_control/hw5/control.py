@@ -2,7 +2,7 @@
 
 import math
 
-from robot_control.hw4.control import DEFAULTS as HW4_DEFAULTS, NavigationCore
+from robot_control.hw4.control import DEFAULTS as HW4_DEFAULTS, NavigationCore, PERIOD
 from robot_control.slam.trajectory import action_to_heading
 
 DEFAULTS = dict(
@@ -16,6 +16,9 @@ DEFAULTS = dict(
 )
 del DEFAULTS['planning_timeout_s']
 
+QUARTER_TURN_S = 1.0
+TURN_OBSERVATION_TIMEOUT_S = 3.0
+
 
 class CoverageCore(NavigationCore):
     def __init__(self, course, drive=False, settings=None, now=0., record=None):
@@ -24,6 +27,8 @@ class CoverageCore(NavigationCore):
         self.lanes = course.lanes
         self.completed_lanes = 0
         self.aligned_lane_target = None
+        self.last_pulse_target = None
+        self.turn_stopped_at = None
         self.pulse_start = None
         self.report = record or (lambda event, **fields: None)
         super().__init__(course.geometry, drive=drive, settings=dict(DEFAULTS, **(settings or {})),
@@ -32,6 +37,15 @@ class CoverageCore(NavigationCore):
     @property
     def pose(self):
         return self.localizer.x[:3].tolist()
+
+    def decide(self, now):
+        if self.turn_stopped_at is not None:
+            if self.last_tag is None or self.last_tag < self.turn_stopped_at + self.cfg['settle_s']:
+                if now - self.turn_stopped_at >= TURN_OBSERVATION_TIMEOUT_S:
+                    self.fault(now, 'No fresh AprilTag pose after the lane-change turn')
+                return
+            self.turn_stopped_at = None
+        super().decide(now)
 
     def waypoint_action(self, waypoint):
         if self.target == 1 or self.target == self.aligned_lane_target:
@@ -63,9 +77,17 @@ class CoverageCore(NavigationCore):
             self.aligned_lane_target = self.target
         return 'forward', remaining
 
+    def pulse_ticks(self, action, error, speed):
+        # Use the continuous calibration when the first pivot of a new leg is near a quarter turn.
+        if (action != 'forward' and self.target > 1 and self.target != self.last_pulse_target
+                and math.pi / 4 <= error <= 3 * math.pi / 4):
+            return round(QUARTER_TURN_S / PERIOD)
+        return super().pulse_ticks(action, error, speed)
+
     def record_coverage(self, event, **fields):
         if event == 'pulse':
             self.pulse_start = self.pose
+            self.last_pulse_target = self.target
         if event == 'run_start':
             self.report(event, pose=self.pose, **fields)
             self.report('lane_start', lane=0, pose=self.pose)
@@ -85,8 +107,11 @@ class CoverageCore(NavigationCore):
         super().arrive(now, points, point, minimum)
 
     def end_pulse(self, now):
+        turned = self.motion[1] != 0.
+        if turned and self.target > 1 and self.target != self.aligned_lane_target:
+            self.turn_stopped_at = now
         self.report('pulse_end', start_pose=self.pulse_start, end_pose=self.pose,
-                    lane=self.target // 2, turn=self.motion[1] != 0.)
+                    lane=self.target // 2, turn=turned)
         super().end_pulse(now)
 
     def mark_incomplete(self, now):

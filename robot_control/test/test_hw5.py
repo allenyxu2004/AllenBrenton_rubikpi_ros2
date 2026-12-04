@@ -37,6 +37,9 @@ class CoverageTests(unittest.TestCase):
         })
         self.assertEqual(course.geometry.bounds, (0, 0, 2.7432, 2.7432))
         self.assertEqual(course.geometry.start, (0.4572, 0.4572))
+        self.assertEqual(course.lane_spacing, .30)
+        lateral = [y for _, y in course.footprint.vertices]
+        self.assertAlmostEqual(max(lateral) - min(lateral), .35)
         self.assertIsNone(course.geometry.goal)
         self.assertEqual(course.lanes[0], (course.geometry.start,
                                            (course.geometry.inset[2], course.geometry.start[1])))
@@ -148,10 +151,18 @@ class ControllerTests(unittest.TestCase):
         core.localizer.x[:3] = [lane_end_x - .04, lane_end_y, 0.]
 
         for tick in range(1, 401):
-            core.step(tick * PERIOD)
+            now = tick * PERIOD
+            if core.turn_stopped_at is not None and now >= core.turn_stopped_at + core.cfg['settle_s']:
+                tag = 2 if core.target == 2 else 24
+                core.observe_tf(transform(core, now, tag=tag), now, now)
+            core.step(now)
             if core.target == 3 and core.motion[0] > 0:
                 break
 
+        for waypoint in (2, 3):
+            first_pivot = next(fields for event, fields in events
+                               if event == 'pulse' and fields['waypoint'] == waypoint)
+            self.assertEqual(first_pivot['duration_s'], 1.)
         connector_actions = [fields['action'] for event, fields in events
                              if event == 'pulse' and fields['waypoint'] == 2]
         return_actions = [fields['action'] for event, fields in events
@@ -168,6 +179,35 @@ class ControllerTests(unittest.TestCase):
         self.assertAlmostEqual(lane_start[1], core.points[2][1], delta=.015)
         self.assertAlmostEqual(lane_start[0], lane_end_x - .04, delta=.015)
         self.assertAlmostEqual(abs(core.pose[2]), math.pi, delta=.10)
+
+    def test_lane_turn_retries_after_a_fresh_undershoot_observation(self):
+        core, events = self.make_core()
+        x, y = core.points[1]
+        core.target = 2
+        core.localizer.position_anchored = False
+        core.localizer.x[:3] = [x, y, 0.]
+        core.step(.61)
+        for tick in range(20):
+            self.assertEqual(core.step(.66 + tick * PERIOD), (-.46, .41))
+        self.assertEqual(core.step(1.66), STOP)
+        self.assertEqual(core.step(2.31), STOP)
+
+        # A fresh tag measures a turn that physically ended 20 degrees short.
+        measured_pose = core.localizer.x.copy()
+        measured_pose[2] -= math.radians(20)
+        view = SimpleNamespace(course=core.course, cfg=core.cfg,
+                               localizer=SimpleNamespace(x=measured_pose))
+        core.localizer.P[:3, :3] = np.diag([.001, .001, .10])
+        core.observe_tf(transform(view, 2.35, tag=2), 2.35, 2.35)
+        self.assertEqual(events[-1][1]['result'], 'updated')
+        self.assertEqual(core.step(2.36), (-.46, .41))
+        self.assertEqual(events[-1][1]['duration_s'], 3 * PERIOD)
+        core.step(2.41)
+        core.step(2.46)
+        self.assertEqual(core.step(2.51), STOP)
+        self.assertEqual(core.step(3.20), STOP)
+        self.assertEqual(core.step(5.55), STOP)
+        self.assertIn('No fresh AprilTag pose', events[-1][1]['reason'])
 
     def test_missing_tag_keeps_advancing_past_old_scan_timeout(self):
         core, events = self.make_core()
