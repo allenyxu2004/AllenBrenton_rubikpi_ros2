@@ -108,6 +108,37 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(core.outcome, 'fault')
         self.assertEqual(core.step(10.), STOP)
 
+    def test_forward_pulse_refreshes_for_ten_ticks_then_stops(self):
+        core, events = self.make_core()
+        core.step(.61)
+        for tick in range(10):
+            self.assertEqual(core.step(.66 + tick * PERIOD), (.25, .20))
+        self.assertEqual(core.step(.66 + 10 * PERIOD), STOP)
+        pulse, = (fields for event, fields in events if event == 'pulse')
+        self.assertEqual(pulse['ticks'], 10)
+        self.assertEqual(pulse['duration_s'], .50)
+
+    def test_rotation_pulse_stays_at_three_ticks(self):
+        for heading, action in ((-math.pi / 2, 'left'), (math.pi / 2, 'right')):
+            with self.subTest(action=action):
+                core, events = self.make_core()
+                core.localizer.x[2] = heading
+                core.step(.61)
+                core.step(.66)
+                pulse, = (fields for event, fields in events if event == 'pulse')
+                self.assertEqual(pulse['action'], action)
+                self.assertEqual(pulse['ticks'], 3)
+
+    def test_forward_pulse_shortens_at_a_waypoint(self):
+        core, events = self.make_core()
+        x, y = core.points[1]
+        core.localizer.x[:3] = [x - .09, y, 0.]
+        core.step(.61)
+        core.step(.66)
+        pulse, = (fields for event, fields in events if event == 'pulse')
+        self.assertEqual(pulse['action'], 'forward')
+        self.assertEqual(pulse['ticks'], 6)
+
     def test_missing_tag_keeps_advancing_past_old_scan_timeout(self):
         core, events = self.make_core()
         core.step(.61)

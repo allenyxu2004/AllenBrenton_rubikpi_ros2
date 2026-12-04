@@ -56,8 +56,14 @@ def validate_settings(cfg):
         raise ValueError('Settling must include the motor watchdog interval')
     if not PERIOD <= cfg['min_pulse_s'] <= cfg['max_pulse_s'] <= WATCHDOG:
         raise ValueError('Pulse durations must be between one command tick and the watchdog')
-    for key in ('min_pulse_s', 'max_pulse_s'):
-        if abs(cfg[key] / PERIOD - round(cfg[key] / PERIOD)) > EPS:
+    # The watchdog limits the gap between commands during a pulse.
+    forward_pulse_s = cfg.get('max_forward_pulse_s', cfg['max_pulse_s'])
+    if (isinstance(forward_pulse_s, bool) or not isinstance(forward_pulse_s, (int, float))
+            or not math.isfinite(forward_pulse_s) or forward_pulse_s < cfg['min_pulse_s']):
+        raise ValueError('max_forward_pulse_s must be finite and at least min_pulse_s')
+    for duration in (cfg['min_pulse_s'], cfg['max_pulse_s'], forward_pulse_s):
+        ticks = duration / PERIOD
+        if not math.isfinite(ticks) or abs(ticks - round(ticks)) > EPS:
             raise ValueError('Pulse durations must be whole command ticks')
 
 
@@ -322,7 +328,10 @@ class NavigationCore:
             return
         speed = c['forward_speed_mps'] if action == 'forward' else c[f'{action}_rate_rps']
         minimum_ticks = round(c['min_pulse_s'] / PERIOD)
-        maximum_ticks = round(c['max_pulse_s'] / PERIOD)
+        maximum_pulse_s = c['max_pulse_s']
+        if action == 'forward':
+            maximum_pulse_s = c.get('max_forward_pulse_s', maximum_pulse_s)
+        maximum_ticks = round(maximum_pulse_s / PERIOD)
         ticks = max(minimum_ticks, min(maximum_ticks, round(error / (speed * PERIOD))))
         if action == 'forward':
             theta = self.localizer.x[2]

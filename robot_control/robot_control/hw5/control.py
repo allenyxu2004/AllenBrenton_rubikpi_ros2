@@ -7,6 +7,7 @@ DEFAULTS = dict(
     forward_speed_mps=0.3048,
     left_left=-0.46, left_right=0.41, left_rate_rps=1.570796,
     right_left=0.44, right_right=-0.39, right_rate_rps=1.570796,
+    max_forward_pulse_s=0.50,
     log_directory='~/.ros/hw5', route_timeout_s=1800.0,
 )
 del DEFAULTS['planning_timeout_s']
