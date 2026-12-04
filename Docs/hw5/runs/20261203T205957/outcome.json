@@ -1,0 +1,1 @@
+{"event": "fault", "elapsed_s": 464.75879670300003, "reason": "Pose uncertainty exceeded its global limit", "pose": [2.080516752263834, 1.434736948484362, -0.03381557815633274], "generation": 0, "run_s": 464.149611899, "completed_lanes": 8}

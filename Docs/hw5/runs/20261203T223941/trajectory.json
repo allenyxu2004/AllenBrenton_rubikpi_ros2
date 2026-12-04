@@ -1,0 +1,21 @@
+{
+  "status": "complete",
+  "surveyed": true,
+  "planned_lanes": 8,
+  "completed_lanes": 8,
+  "floor_area_m2": 7.525146239999999,
+  "cell_size_m": [
+    0.019878260869565217,
+    0.019878260869565217
+  ],
+  "coverage_radius_m": 0.125,
+  "enclosing_radius_m": 0.22300229356591642,
+  "tracking_error_bound_m": null,
+  "estimated_full_floor_fraction": 0.6689771056500735,
+  "conditional_full_floor_lower_bound": null,
+  "conditional_bound_reaches_90_percent": null,
+  "reason": "All lanes traversed",
+  "run_s": 217.25003397199998,
+  "recoveries": 0,
+  "software_version": "0.1.56"
+}

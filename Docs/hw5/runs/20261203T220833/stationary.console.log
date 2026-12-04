@@ -1,0 +1,81 @@
+[INFO] [launch]: All log files can be found below /home/ubuntu/.ros/log/2026-12-04-06-08-09-169005-ubuntu-8853
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [robot_vision_camera_node-1]: process started with pid [8856]
+[INFO] [foxglove_bridge-2]: process started with pid [8857]
+[INFO] [apriltag_node-3]: process started with pid [8858]
+[INFO] [hw5_coverage-4]: process started with pid [8859]
+[foxglove_bridge-2] [INFO] [1796364489.385339792] [foxglove_bridge]: Starting foxglove_bridge (jazzy, 3.6.0@)
+[foxglove_bridge-2] [2026-12-04T06:08:09Z INFO  foxglove::websocket::server] Started server on 0.0.0.0:8765
+[foxglove_bridge-2] [INFO] [1796364489.387965693] [foxglove_bridge]: Server listening on port 8765
+[foxglove_bridge-2] [INFO] [1796364489.390533680] [foxglove_bridge]: Advertising new channel 2 for topic "/rosout"
+[foxglove_bridge-2] [INFO] [1796364489.392025058] [foxglove_bridge]: Advertising new channel 3 for topic "/parameter_events"
+[robot_vision_camera_node-1] [INFO] [1796364489.486036726] [robot_vision_camera]: frame_rate: 10
+[robot_vision_camera_node-1] [INFO] [1796364489.486364625] [robot_vision_camera]: width: 1280
+[robot_vision_camera_node-1] [INFO] [1796364489.486396029] [robot_vision_camera]: height: 720
+[robot_vision_camera_node-1] [INFO] [1796364489.486408425] [robot_vision_camera]: camera_id: 0
+[robot_vision_camera_node-1] [INFO] [1796364489.486417435] [robot_vision_camera]: input_format: NV12
+[robot_vision_camera_node-1] [INFO] [1796364489.486426184] [robot_vision_camera]: output_format: BGR
+[robot_vision_camera_node-1] [INFO] [1796364489.486434517] [robot_vision_camera]: topic_name: camera/image_raw
+[robot_vision_camera_node-1] [INFO] [1796364489.486443266] [robot_vision_camera]: image_compress: true
+[robot_vision_camera_node-1] [INFO] [1796364489.486451339] [robot_vision_camera]: image_rectify: true
+[robot_vision_camera_node-1] [INFO] [1796364489.486459516] [robot_vision_camera]: jpeg_quality: 90
+[robot_vision_camera_node-1] [INFO] [1796364489.486467849] [robot_vision_camera]: brightness: 0.05
+[robot_vision_camera_node-1] [INFO] [1796364489.486482952] [robot_vision_camera]: contrast: 1.00
+[robot_vision_camera_node-1] [INFO] [1796364489.486491858] [robot_vision_camera]: saturation: 0.20
+[robot_vision_camera_node-1] [INFO] [1796364489.486506805] [robot_vision_camera]: hue: 0.10
+[robot_vision_camera_node-1] [INFO] [1796364489.496939369] [robot_vision_camera]: Camera info loaded successfully from: /home/ubuntu/ros2_ws/install/robot_vision_camera/share/robot_vision_camera/config/camera_parameter.yaml
+[robot_vision_camera_node-1] [INFO] [1796364489.505286681] [robot_vision_camera]: Rectify ready. size=1280x720, D=1x5, K=(641.125,0,657.052 | 0,642.661,329.161 | 0,0,1)
+[robot_vision_camera_node-1] [INFO] [1796364489.516104277] [robot_vision_camera]: Input caps: video/x-raw,format=NV12,width=1280,height=720,framerate=10/1
+[robot_vision_camera_node-1] [INFO] [1796364489.516172815] [robot_vision_camera]: Output caps: video/x-raw,format=BGR
+[robot_vision_camera_node-1] [INFO] [1796364489.516185731] [robot_vision_camera]: Camera ID: 0
+[robot_vision_camera_node-1] failed to get driver name for fd 28
+[robot_vision_camera_node-1] MESA-LOADER: failed to retrieve device information
+[robot_vision_camera_node-1] failed to get driver name for fd 28
+[robot_vision_camera_node-1] [INFO] [1796364489.640226723] [robot_vision_camera]: GStreamer pipeline built successfully
+[robot_vision_camera_node-1] [INFO] [1796364489.744442426] [robot_vision_camera]: GStreamer pipeline started
+[foxglove_bridge-2] [INFO] [1796364489.930946104] [foxglove_bridge]: Advertising new channel 4 for topic "/detections"
+[foxglove_bridge-2] [INFO] [1796364489.932155361] [foxglove_bridge]: Advertising new channel 5 for topic "/camera/image_raw/compressed"
+[foxglove_bridge-2] [INFO] [1796364489.932953079] [foxglove_bridge]: Advertising new channel 6 for topic "/camera/image_raw"
+[foxglove_bridge-2] [INFO] [1796364489.935420551] [foxglove_bridge]: Advertising new channel 7 for topic "/tf"
+[foxglove_bridge-2] [INFO] [1796364489.938033067] [foxglove_bridge]: Advertising new channel 8 for topic "/camera/camera_info"
+[hw5_coverage-4] [INFO] [1796364490.218695026] [hw5_coverage]: Automatic report log: /home/ubuntu/ros2_ws/hw5_pose_guard_YnIS6U/stationary/hw5_coverage_20261203T220810.178440-0800.jsonl
+[hw5_coverage-4] [INFO] [1796364490.886857639] [hw5_coverage]: HW5 v0.1.54 | 17 lanes | drive=False
+[foxglove_bridge-2] [INFO] [1796364491.031231867] [foxglove_bridge]: Advertising new channel 9 for topic "/hw5/pose"
+[foxglove_bridge-2] [INFO] [1796364491.033525546] [foxglove_bridge]: Advertising new channel 10 for topic "/hw5/path"
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [hw5_coverage-4]: sending signal 'SIGINT' to process[hw5_coverage-4]
+[INFO] [apriltag_node-3]: sending signal 'SIGINT' to process[apriltag_node-3]
+[INFO] [foxglove_bridge-2]: sending signal 'SIGINT' to process[foxglove_bridge-2]
+[INFO] [robot_vision_camera_node-1]: sending signal 'SIGINT' to process[robot_vision_camera_node-1]
+[robot_vision_camera_node-1] [INFO] [1796364500.708060411] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[apriltag_node-3] [INFO] [1796364500.708118794] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[foxglove_bridge-2] [INFO] [1796364500.708229413] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[foxglove_bridge-2] [INFO] [1796364500.709818078] [foxglove_bridge]: Shutting down foxglove_bridge
+[foxglove_bridge-2] [2026-12-04T06:08:20Z INFO  foxglove::websocket::server] Shutting down
+[foxglove_bridge-2] [2026-12-04T06:08:20Z INFO  foxglove::websocket::server] Shutdown complete
+[foxglove_bridge-2] [INFO] [1796364500.710490126] [foxglove_bridge]: Shutdown complete
+[hw5_coverage-4] Traceback (most recent call last):
+[hw5_coverage-4]   File "/home/ubuntu/ros2_ws/install/robot_control/lib/robot_control/hw5_coverage", line 33, in <module>
+[hw5_coverage-4]     sys.exit(load_entry_point('robot-control', 'console_scripts', 'hw5_coverage')())
+[hw5_coverage-4]              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[hw5_coverage-4]   File "/home/ubuntu/ros2_ws/build/robot_control/robot_control/hw5/node.py", line 124, in main
+[hw5_coverage-4]     node.destroy_node()
+[hw5_coverage-4]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/node.py", line 1956, in destroy_node
+[foxglove_bridge-2] [INFO] [1796364500.721392460] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[apriltag_node-3] [INFO] [1796364500.721449801] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[hw5_coverage-4]     self.destroy_publisher(self._publishers[0])
+[hw5_coverage-4]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/node.py", line 1836, in destroy_publisher
+[robot_vision_camera_node-1] [INFO] [1796364500.724069817] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[hw5_coverage-4]     publisher.destroy()
+[hw5_coverage-4]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/publisher.py", line 105, in destroy
+[hw5_coverage-4]     self.__publisher.destroy_when_not_in_use()
+[hw5_coverage-4] KeyboardInterrupt
+[INFO] [foxglove_bridge-2]: process has finished cleanly [pid 8857]
+[ERROR] [hw5_coverage-4]: process has died [pid 8859, exit code -2, cmd '/home/ubuntu/ros2_ws/install/robot_control/lib/robot_control/hw5_coverage --ros-args --params-file /home/ubuntu/ros2_ws/install/robot_control/share/robot_control/config/hw5_navigation.yaml --params-file /tmp/launch_params_zhwasv5y'].
+[INFO] [apriltag_node-3]: process has finished cleanly [pid 8858]
+[ERROR] [robot_vision_camera_node-1]: process[robot_vision_camera_node-1] failed to terminate '5' seconds after receiving 'SIGINT', escalating to 'SIGTERM'
+[INFO] [robot_vision_camera_node-1]: sending signal 'SIGTERM' to process[robot_vision_camera_node-1]
+[robot_vision_camera_node-1] [INFO] [1796364505.723534610] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[ERROR] [robot_vision_camera_node-1]: process[robot_vision_camera_node-1] failed to terminate '10.0' seconds after receiving 'SIGTERM', escalating to 'SIGKILL'
+[INFO] [robot_vision_camera_node-1]: sending signal 'SIGKILL' to process[robot_vision_camera_node-1]
+[ERROR] [robot_vision_camera_node-1]: process has died [pid 8856, exit code -9, cmd '/home/ubuntu/ros2_ws/install/robot_vision_camera/lib/robot_vision_camera/robot_vision_camera_node --ros-args -r __node:=robot_vision_camera --params-file /tmp/launch_params_jjrwbhou'].

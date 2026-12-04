@@ -1,0 +1,89 @@
+[INFO] [launch]: All log files can be found below /home/ubuntu/.ros/log/2026-12-04-06-08-32-600592-ubuntu-9039
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [robot_vision_camera_node-1]: process started with pid [9043]
+[INFO] [foxglove_bridge-2]: process started with pid [9044]
+[INFO] [apriltag_node-3]: process started with pid [9045]
+[INFO] [hw5_coverage-4]: process started with pid [9046]
+[INFO] [motor_control-5]: process started with pid [9047]
+[foxglove_bridge-2] [INFO] [1796364512.916210472] [foxglove_bridge]: Starting foxglove_bridge (jazzy, 3.6.0@)
+[foxglove_bridge-2] [2026-12-04T06:08:32Z INFO  foxglove::websocket::server] Started server on 0.0.0.0:8765
+[foxglove_bridge-2] [INFO] [1796364512.919860748] [foxglove_bridge]: Server listening on port 8765
+[foxglove_bridge-2] [INFO] [1796364512.923919387] [foxglove_bridge]: Advertising new channel 2 for topic "/rosout"
+[foxglove_bridge-2] [INFO] [1796364512.928190619] [foxglove_bridge]: Advertising new channel 3 for topic "/parameter_events"
+[robot_vision_camera_node-1] [INFO] [1796364512.946377676] [robot_vision_camera]: frame_rate: 10
+[robot_vision_camera_node-1] [INFO] [1796364512.946627871] [robot_vision_camera]: width: 1280
+[robot_vision_camera_node-1] [INFO] [1796364512.946656671] [robot_vision_camera]: height: 720
+[robot_vision_camera_node-1] [INFO] [1796364512.946666410] [robot_vision_camera]: camera_id: 0
+[robot_vision_camera_node-1] [INFO] [1796364512.946674066] [robot_vision_camera]: input_format: NV12
+[robot_vision_camera_node-1] [INFO] [1796364512.946680889] [robot_vision_camera]: output_format: BGR
+[robot_vision_camera_node-1] [INFO] [1796364512.946687607] [robot_vision_camera]: topic_name: camera/image_raw
+[robot_vision_camera_node-1] [INFO] [1796364512.946694482] [robot_vision_camera]: image_compress: true
+[robot_vision_camera_node-1] [INFO] [1796364512.946701409] [robot_vision_camera]: image_rectify: true
+[robot_vision_camera_node-1] [INFO] [1796364512.946708127] [robot_vision_camera]: jpeg_quality: 90
+[robot_vision_camera_node-1] [INFO] [1796364512.946714741] [robot_vision_camera]: brightness: 0.05
+[robot_vision_camera_node-1] [INFO] [1796364512.946727761] [robot_vision_camera]: contrast: 1.00
+[robot_vision_camera_node-1] [INFO] [1796364512.946735938] [robot_vision_camera]: saturation: 0.20
+[robot_vision_camera_node-1] [INFO] [1796364512.946743646] [robot_vision_camera]: hue: 0.10
+[robot_vision_camera_node-1] [INFO] [1796364512.956166688] [robot_vision_camera]: Camera info loaded successfully from: /home/ubuntu/ros2_ws/install/robot_vision_camera/share/robot_vision_camera/config/camera_parameter.yaml
+[foxglove_bridge-2] [INFO] [1796364512.963286103] [foxglove_bridge]: Advertising new channel 4 for topic "/camera/image_raw/compressed"
+[robot_vision_camera_node-1] [INFO] [1796364512.964058822] [robot_vision_camera]: Rectify ready. size=1280x720, D=1x5, K=(641.125,0,657.052 | 0,642.661,329.161 | 0,0,1)
+[foxglove_bridge-2] [INFO] [1796364512.964201367] [foxglove_bridge]: Advertising new channel 5 for topic "/camera/image_raw"
+[foxglove_bridge-2] [INFO] [1796364512.966486037] [foxglove_bridge]: Advertising new channel 6 for topic "/camera/camera_info"
+[robot_vision_camera_node-1] [INFO] [1796364512.974340985] [robot_vision_camera]: Input caps: video/x-raw,format=NV12,width=1280,height=720,framerate=10/1
+[robot_vision_camera_node-1] [INFO] [1796364512.974404055] [robot_vision_camera]: Output caps: video/x-raw,format=BGR
+[robot_vision_camera_node-1] [INFO] [1796364512.974417023] [robot_vision_camera]: Camera ID: 0
+[robot_vision_camera_node-1] failed to get driver name for fd 29
+[robot_vision_camera_node-1] MESA-LOADER: failed to retrieve device information
+[robot_vision_camera_node-1] failed to get driver name for fd 29
+[robot_vision_camera_node-1] [INFO] [1796364513.104230043] [robot_vision_camera]: GStreamer pipeline built successfully
+[robot_vision_camera_node-1] [INFO] [1796364513.204515356] [robot_vision_camera]: GStreamer pipeline started
+[foxglove_bridge-2] [INFO] [1796364513.484030395] [foxglove_bridge]: Advertising new channel 7 for topic "/detections"
+[foxglove_bridge-2] [INFO] [1796364513.484719994] [foxglove_bridge]: Advertising new channel 8 for topic "/tf"
+[motor_control-5] [INFO] [1796364513.536358926] [motor_controller_node]: Serial connection established on /dev/ttyUSB0
+[motor_control-5] [INFO] [1796364513.539209191] [motor_controller_node]: Motor Controller Node with IMU started
+[motor_control-5] [INFO] [1796364513.539845772] [motor_controller_node]: Listening for motor commands on topic: motor_commands
+[motor_control-5] [INFO] [1796364513.540452824] [motor_controller_node]: Publishing IMU data on topic: imu_data
+[motor_control-5] [INFO] [1796364513.541047688] [motor_controller_node]: Safety timeout set to 0.15 seconds
+[motor_control-5] [INFO] [1796364513.541664738] [motor_controller_node]: Requesting IMU data at 50Hz
+[motor_control-5] [WARN] [1796364513.689683045] [motor_controller_node]: No motor commands received for 0.2s - applying safety stop
+[hw5_coverage-4] [INFO] [1796364513.734567386] [hw5_coverage]: Automatic report log: /home/ubuntu/ros2_ws/hw5_pose_guard_YnIS6U/drive/hw5_coverage_20261203T220833.693849-0800.jsonl
+[hw5_coverage-4] [INFO] [1796364513.750709500] [hw5_coverage]: HW5 v0.1.54 | 17 lanes | drive=True
+[motor_control-5] [INFO] [1796364513.804202448] [motor_controller_node]: Motor commands resumed - exiting safety timeout
+[foxglove_bridge-2] [INFO] [1796364514.011807338] [foxglove_bridge]: Advertising new channel 9 for topic "/motor_commands"
+[foxglove_bridge-2] [INFO] [1796364514.012463032] [foxglove_bridge]: Advertising new channel 10 for topic "/imu_data"
+[foxglove_bridge-2] [INFO] [1796364514.013741663] [foxglove_bridge]: Advertising new channel 11 for topic "/hw5/pose"
+[foxglove_bridge-2] [INFO] [1796364514.014402669] [foxglove_bridge]: Advertising new channel 12 for topic "/hw5/path"
+[apriltag_node-3] [WARN] [1796364919.897101379] [apriltag_node]: [image_transport] Topics '/camera/image_raw' and '/camera/camera_info' do not appear to be synchronized. In the last 10s:
+[apriltag_node-3] 	Image messages received:      3
+[apriltag_node-3] 	CameraInfo messages received: 11
+[apriltag_node-3] 	Synchronized pairs:           3
+[apriltag_node-3] [WARN] [1796364944.897024650] [apriltag_node]: [image_transport] Topics '/camera/image_raw' and '/camera/camera_info' do not appear to be synchronized. In the last 10s:
+[apriltag_node-3] 	Image messages received:      2
+[apriltag_node-3] 	CameraInfo messages received: 9
+[apriltag_node-3] 	Synchronized pairs:           2
+[hw5_coverage-4] [ERROR] [1796364947.661019694] [hw5_coverage]: Pose uncertainty exceeded its global limit
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [motor_control-5]: sending signal 'SIGINT' to process[motor_control-5]
+[INFO] [hw5_coverage-4]: sending signal 'SIGINT' to process[hw5_coverage-4]
+[INFO] [apriltag_node-3]: sending signal 'SIGINT' to process[apriltag_node-3]
+[INFO] [foxglove_bridge-2]: sending signal 'SIGINT' to process[foxglove_bridge-2]
+[INFO] [robot_vision_camera_node-1]: sending signal 'SIGINT' to process[robot_vision_camera_node-1]
+[motor_control-5] [INFO] [1796364948.414512825] [motor_controller_node]: Serial connection closed
+[motor_control-5] Failed to publish log message to rosout: publisher's context is invalid, at ./src/rcl/publisher.c:423
+[apriltag_node-3] [INFO] [1796364948.418909143] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[foxglove_bridge-2] [INFO] [1796364948.420941970] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[robot_vision_camera_node-1] [INFO] [1796364948.423250463] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[foxglove_bridge-2] [INFO] [1796364948.426287309] [foxglove_bridge]: Shutting down foxglove_bridge
+[INFO] [apriltag_node-3]: process has finished cleanly [pid 9045]
+[INFO] [motor_control-5]: process has finished cleanly [pid 9047]
+[INFO] [hw5_coverage-4]: process has finished cleanly [pid 9046]
+[foxglove_bridge-2] [2026-12-04T06:15:48Z INFO  foxglove::websocket::server] Shutting down
+[foxglove_bridge-2] [2026-12-04T06:15:48Z INFO  foxglove::websocket::server] Shutdown complete
+[foxglove_bridge-2] [INFO] [1796364948.918777990] [foxglove_bridge]: Shutdown complete
+[INFO] [foxglove_bridge-2]: process has finished cleanly [pid 9044]
+[ERROR] [robot_vision_camera_node-1]: process[robot_vision_camera_node-1] failed to terminate '5' seconds after receiving 'SIGINT', escalating to 'SIGTERM'
+[INFO] [robot_vision_camera_node-1]: sending signal 'SIGTERM' to process[robot_vision_camera_node-1]
+[robot_vision_camera_node-1] [INFO] [1796364953.413802631] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[ERROR] [robot_vision_camera_node-1]: process[robot_vision_camera_node-1] failed to terminate '10.0' seconds after receiving 'SIGTERM', escalating to 'SIGKILL'
+[INFO] [robot_vision_camera_node-1]: sending signal 'SIGKILL' to process[robot_vision_camera_node-1]
+[ERROR] [robot_vision_camera_node-1]: process has died [pid 9043, exit code -9, cmd '/home/ubuntu/ros2_ws/install/robot_vision_camera/lib/robot_vision_camera/robot_vision_camera_node --ros-args -r __node:=robot_vision_camera --params-file /tmp/launch_params_myfjcbvr'].

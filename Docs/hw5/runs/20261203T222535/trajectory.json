@@ -1,0 +1,21 @@
+{
+  "status": "fault",
+  "surveyed": true,
+  "planned_lanes": 8,
+  "completed_lanes": 4,
+  "floor_area_m2": 7.525146239999999,
+  "cell_size_m": [
+    0.019878260869565217,
+    0.019878260869565217
+  ],
+  "coverage_radius_m": 0.125,
+  "enclosing_radius_m": 0.22300229356591642,
+  "tracking_error_bound_m": null,
+  "estimated_full_floor_fraction": 0.36174123083385845,
+  "conditional_full_floor_lower_bound": null,
+  "conditional_bound_reaches_90_percent": null,
+  "reason": "No fresh AprilTag pose after the lane-change turn",
+  "run_s": 109.27506571400045,
+  "recoveries": 0,
+  "software_version": "0.1.55"
+}

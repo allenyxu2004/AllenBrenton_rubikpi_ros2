@@ -1,0 +1,1 @@
+{"event": "fault", "elapsed_s": 109.90897156200026, "reason": "No fresh AprilTag pose after the lane-change turn", "pose": [0.38412704952281546, 1.516085658532844, 0.0026534772370632176], "generation": 0, "run_s": 109.27506571400045, "completed_lanes": 4}

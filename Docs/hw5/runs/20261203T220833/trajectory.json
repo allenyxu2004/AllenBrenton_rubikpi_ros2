@@ -1,0 +1,21 @@
+{
+  "status": "fault",
+  "surveyed": true,
+  "planned_lanes": 17,
+  "completed_lanes": 12,
+  "floor_area_m2": 7.525146239999999,
+  "cell_size_m": [
+    0.019878260869565217,
+    0.019878260869565217
+  ],
+  "coverage_radius_m": 0.095,
+  "enclosing_radius_m": 0.16901219466856726,
+  "tracking_error_bound_m": null,
+  "estimated_full_floor_fraction": 0.5075614366729678,
+  "conditional_full_floor_lower_bound": null,
+  "conditional_bound_reaches_90_percent": null,
+  "reason": "Pose uncertainty exceeded its global limit",
+  "run_s": 433.3448864030006,
+  "recoveries": 0,
+  "software_version": "0.1.54"
+}
