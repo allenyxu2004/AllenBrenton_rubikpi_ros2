@@ -1,15 +1,15 @@
-# Same wheel calibration and pulse timing as HW4.
+# Motion rates from the 1-second timed tests in new_params.txt.
 hw5_coverage:
   ros__parameters:
     forward_left: 0.25
     forward_right: 0.20
-    forward_speed_mps: 0.219070
-    left_left: -0.45
-    left_right: 0.30
-    left_rate_rps: 2.117690
-    right_left: 0.45
-    right_right: -0.30
-    right_rate_rps: 1.969739
+    forward_speed_mps: 0.3048
+    left_left: -0.46
+    left_right: 0.41
+    left_rate_rps: 1.570796
+    right_left: 0.44
+    right_right: -0.39
+    right_rate_rps: 1.570796
     settle_s: 0.35
     observe_s: 0.25
     min_pulse_s: 0.05

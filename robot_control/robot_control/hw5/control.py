@@ -2,7 +2,13 @@
 
 from robot_control.hw4.control import DEFAULTS as HW4_DEFAULTS, NavigationCore
 
-DEFAULTS = dict(HW4_DEFAULTS, log_directory='~/.ros/hw5', route_timeout_s=1800.0)
+DEFAULTS = dict(
+    HW4_DEFAULTS,
+    forward_speed_mps=0.3048,
+    left_left=-0.46, left_right=0.41, left_rate_rps=1.570796,
+    right_left=0.44, right_right=-0.39, right_rate_rps=1.570796,
+    log_directory='~/.ros/hw5', route_timeout_s=1800.0,
+)
 del DEFAULTS['planning_timeout_s']
 
 

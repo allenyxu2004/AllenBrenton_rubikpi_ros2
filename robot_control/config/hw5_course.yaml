@@ -10,9 +10,9 @@ landmarks_m:
   3: [2.7432, 2.2860]
   4: [2.7432, 0.4572]
   5: [2.2860, 0.0]
-  6: [0.4572, 0.0]
-  7: [0.0, 0.4572]
-  8: [0.0, 2.2860]
+  7: [0.4572, 0.0]
+  8: [0.0, 0.4572]
+  9: [0.0, 2.2860]
 
 # Example outline and allowances for offline previews. Replace with measured values.
 footprint_xy_m: [[-0.13, -0.10], [0.13, -0.10], [0.13, 0.10], [-0.13, 0.10]]

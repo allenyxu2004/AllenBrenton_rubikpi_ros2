@@ -19,7 +19,16 @@ COURSE = Path(__file__).resolve().parents[1] / 'config' / 'hw5_course.yaml'
 class CoverageTests(unittest.TestCase):
     def test_layout_and_sweep(self):
         _, course = read_survey(COURSE)
-        self.assertEqual(set(course.geometry.landmarks), {0, 2, 3, 4, 5, 6, 7, 8})
+        self.assertEqual(course.geometry.landmarks, {
+            0: (0.4572, 2.7432),
+            2: (2.2860, 2.7432),
+            3: (2.7432, 2.2860),
+            4: (2.7432, 0.4572),
+            5: (2.2860, 0.0),
+            7: (0.4572, 0.0),
+            8: (0.0, 0.4572),
+            9: (0.0, 2.2860),
+        })
         self.assertEqual(course.geometry.bounds, (0, 0, 2.7432, 2.7432))
         self.assertEqual(course.geometry.start, (0.4572, 0.4572))
         self.assertIsNone(course.geometry.goal)

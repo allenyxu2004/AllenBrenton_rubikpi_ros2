@@ -6,21 +6,21 @@ Build a ROS 2 coverage controller for the approved 9 ft × 9 ft course. The robo
 
 Top-down view of the [area specifications](area_specs.txt). Arrows show which way the faces point. The origin is at the lower-left corner, +x is right, and +y is up. Each tag center is 1.5 ft along its wall from the nearest corner.
 
-The robot now starts with its center 1.5 ft (0.4572 m) from both the left and bottom walls, facing right at 0°. The [scaled starting configuration](starting_configuration.png) shows the earlier 0.50 m example and how to measure the offsets.
+The robot now starts with its center 1.5 ft (0.4572 m) from both the left and bottom walls, facing right at 0°. The [earlier starting configuration](starting_configuration.png) illustrates how to measure the offsets using a 0.50 m example and shows the original tag labels. Use the IDs in the diagram and table below for setup.
 
 ```text
    +y
     ^
         (0,9)     0 v                        v 2     (9,9)
               +------------------------------------+
-          8 > |                                    | < 3
+          9 > |                                    | < 3
               |                                    |
               |                                    |
               |                                    |
               |                                    |
-          7 > |                                    | < 4
+          8 > |                                    | < 4
               +------------------------------------+  --> +x
-        (0,0)     6 ^                        ^ 5     (9,0)
+        (0,0)     7 ^                        ^ 5     (9,0)
 ```
 
 | Tag | Wall | Center (ft) | Center (m) | Faces |
@@ -30,9 +30,9 @@ The robot now starts with its center 1.5 ft (0.4572 m) from both the left and bo
 | 3 | Right | (9, 7.5) | (2.7432, 2.2860) | Left (−x) |
 | 4 | Right | (9, 1.5) | (2.7432, 0.4572) | Left (−x) |
 | 5 | Bottom | (7.5, 0) | (2.2860, 0.0000) | Up (+y) |
-| 6 | Bottom | (1.5, 0) | (0.4572, 0.0000) | Up (+y) |
-| 7 | Left | (0, 1.5) | (0.0000, 0.4572) | Right (+x) |
-| 8 | Left | (0, 7.5) | (0.0000, 2.2860) | Right (+x) |
+| 7 | Bottom | (1.5, 0) | (0.4572, 0.0000) | Up (+y) |
+| 8 | Left | (0, 1.5) | (0.0000, 0.4572) | Right (+x) |
+| 9 | Left | (0, 7.5) | (0.0000, 2.2860) | Right (+x) |
 
 The interior is clear. Encode the four surveyed perimeter lines as virtual walls in the course map and use the localized robot pose to enforce them. AprilTag observations correct the robot pose against the fixed surveyed landmark positions. Choose and mark a repeatable start pose inside the inset, facing along a clear straight pass. Record the physical start pose and measured tag centers in the course YAML. Verify the tag size, camera extrinsics, and usable viewing distances from that pose and along the first pass.
 
