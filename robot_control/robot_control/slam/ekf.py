@@ -24,7 +24,13 @@ class EkfSlam:
     """Grow a joint Gaussian as previously unseen landmark IDs arrive."""
 
     def __init__(self, translation_noise=0.08, rotation_noise=0.20,
-                 measurement_noise=0.04, gate=9.21):
+                 measurement_noise=0.04, gate=9.21, *, max_position_correction_m=None):
+        if max_position_correction_m is not None and (
+                isinstance(max_position_correction_m, bool)
+                or not isinstance(max_position_correction_m, (int, float))
+                or not math.isfinite(max_position_correction_m)
+                or max_position_correction_m <= 0):
+            raise ValueError('max_position_correction_m must be finite and positive')
         # Fix the gauge: startup defines (0, 0, 0). This is not a known world pose.
         #
         # With two landmarks, for example:
@@ -48,6 +54,7 @@ class EkfSlam:
         self.rotation_noise = rotation_noise
         self.measurement_noise = measurement_noise
         self.gate = gate  # chi-square threshold for a 2D innovation (99%).
+        self.max_position_correction_m = max_position_correction_m
         self.last_diagnostics = {}  # Metadata only; never used by filter math.
 
     def predict(self, speed, turn_rate, dt):
@@ -226,6 +233,12 @@ class EkfSlam:
         kalman_gain = np.linalg.solve(innovation_covariance, H @ self.P).T
         self.last_diagnostics['robot_kalman_gain'] = kalman_gain[:3, :].tolist()
         state_correction = kalman_gain @ innovation
+        if self.max_position_correction_m is not None:
+            position_correction = math.hypot(state_correction[0], state_correction[1])
+            self.last_diagnostics.update(position_correction_m=position_correction,
+                                         position_correction_limit_m=self.max_position_correction_m)
+            if position_correction > self.max_position_correction_m:
+                return 'position_jump'
         self.x += state_correction
         self.x[2] = normalize_angle(self.x[2])
         # Joseph form maintains positive semidefiniteness under roundoff.

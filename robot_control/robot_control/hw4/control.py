@@ -94,7 +94,7 @@ def tag_incidence(translation, rotation):
 
 
 def observe_stopped_tag(tf, now, ros_now, stopped_at, stamps, landmarks, localizer, c, record):
-    """Apply a fresh, distinct mapped transform after motion has settled."""
+    """Process a settled tag and return its update result and capture time."""
     tag = tag_id_from_frame(tf.child_frame_id)
     stamp = tf.header.stamp.sec + tf.header.stamp.nanosec * 1e-9
     age = ros_now - stamp
@@ -134,7 +134,7 @@ def observe_stopped_tag(tf, now, ros_now, stopped_at, stamps, landmarks, localiz
     record('observation', tag=tag, result=result, source_stamp_s=stamp, incidence_deg=incidence,
            pose=localizer.x[:3].tolist(), covariance=localizer.P[:3, :3].tolist(),
            diagnostics=localizer.last_diagnostics)
-    return now - max(0.0, age) if result == 'updated' else None
+    return result, now - max(0.0, age)
 
 
 class NavigationCore:
@@ -151,7 +151,8 @@ class NavigationCore:
         validate_settings(self.cfg)
         c = self.cfg
         self.localizer = FixedMapLocalizer(course, c['translation_noise'], c['rotation_noise'],
-                                           c['innovation_gate'])
+                                           c['innovation_gate'],
+                                           max_position_correction_m=c.get('max_position_correction_m'))
         self.record = record or (lambda event, **fields: None)
         self.fixed_path = None if waypoint_path is None else tuple(waypoint_path)
         if self.fixed_path is not None:
@@ -246,12 +247,18 @@ class NavigationCore:
     def observe_tf(self, tf, now, ros_now):
         if self.motion != STOP or self.finished:
             return
-        accepted_at = observe_stopped_tag(
+        observation = observe_stopped_tag(
             tf, now, ros_now, self.stopped_at, self.stamps, self.course.landmarks,
             self.localizer, self.cfg, self.record,
         )
-        if accepted_at is not None:
-            self.last_tag = accepted_at
+        if observation is None:
+            return
+        result, captured_at = observation
+        if result == 'updated':
+            self.last_tag = captured_at
+        elif result == 'position_jump' and self.drive:
+            correction = self.localizer.last_diagnostics['position_correction_m']
+            self.fault(now, f'AprilTag update would move the position estimate by {correction:.2f} m')
 
     def step(self, now, bridge_ready=True, publishers=1):
         """Return wheels every command tick, including zeros after a latched stop."""

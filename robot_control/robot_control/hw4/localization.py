@@ -8,8 +8,10 @@ from robot_control.slam.ekf import EkfSlam
 class FixedMapLocalizer(EkfSlam):
     """Anchor the surveyed start, then estimate motion against fixed landmarks."""
 
-    def __init__(self, course, translation_noise, rotation_noise, innovation_gate):
-        super().__init__(translation_noise, rotation_noise, gate=innovation_gate)
+    def __init__(self, course, translation_noise, rotation_noise, innovation_gate, *,
+                 max_position_correction_m=None):
+        super().__init__(translation_noise, rotation_noise, gate=innovation_gate,
+                         max_position_correction_m=max_position_correction_m)
         self.x = np.array([*course.start, course.heading,
                            *(coordinate for point in course.landmarks.values()
                              for coordinate in point)])

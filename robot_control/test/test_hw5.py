@@ -6,6 +6,8 @@ from pathlib import Path
 from types import SimpleNamespace
 import unittest
 
+import numpy as np
+
 from test_hw4 import transform
 
 from robot_control.hw4.control import PERIOD, STOP
@@ -77,11 +79,11 @@ class CoverageTests(unittest.TestCase):
 
 
 class ControllerTests(unittest.TestCase):
-    def make_core(self, course=None, **settings):
+    def make_core(self, course=None, *, drive=True, **settings):
         if course is None:
             _, course = read_survey(COURSE)
         events = []
-        core = CoverageCore(replace(course, surveyed=True), drive=True, settings=settings,
+        core = CoverageCore(replace(course, surveyed=True), drive=drive, settings=settings,
                             record=lambda event, **fields: events.append((event, fields)))
         return core, events
 
@@ -182,6 +184,47 @@ class ControllerTests(unittest.TestCase):
         self.assertIsNone(core.executor)
         self.assertEqual(core.target, 1)
         self.assertGreater(core.pose[0], core.course.start[0] + .35)
+
+    def test_large_tag_position_correction_keeps_prior_pose_and_covariance(self):
+        core, events = self.make_core(drive=False)
+        core.localizer.position_anchored = False
+        core.localizer.P[:2, :2] = np.eye(2) * .25
+        prior_pose = core.localizer.x.copy()
+        prior_covariance = core.localizer.P.copy()
+
+        large = transform(core, .6, tag=22)
+        large.transform.translation.x += .60
+        core.observe_tf(large, .6, .6)
+        event, observation = events[-1]
+        self.assertEqual(event, 'observation')
+        self.assertEqual(observation['result'], 'position_jump')
+        diagnostics = observation['diagnostics']
+        self.assertLess(diagnostics['squared_mahalanobis'], diagnostics['gate_threshold'])
+        self.assertGreater(diagnostics['position_correction_m'], .50)
+        np.testing.assert_array_equal(core.localizer.x, prior_pose)
+        np.testing.assert_array_equal(core.localizer.P, prior_covariance)
+        self.assertIsNone(core.last_tag)
+
+        small = transform(core, .7, tag=22)
+        small.transform.translation.x += .05
+        core.observe_tf(small, .7, .7)
+        self.assertEqual(events[-1][1]['result'], 'updated')
+        self.assertGreater(core.pose[1], prior_pose[1])
+        self.assertAlmostEqual(core.last_tag, .7)
+
+    def test_large_tag_position_correction_stops_driving(self):
+        core, events = self.make_core()
+        core.step(.61)
+        core.localizer.position_anchored = False
+        core.localizer.P[:2, :2] = np.eye(2) * .25
+        large = transform(core, .65, tag=22)
+        large.transform.translation.x += .60
+        core.observe_tf(large, .65, .65)
+
+        self.assertEqual(events[-2][1]['result'], 'position_jump')
+        self.assertEqual(core.outcome, 'fault')
+        self.assertIn('would move the position estimate', events[-1][1]['reason'])
+        self.assertEqual(core.step(.70), STOP)
 
     def test_completed_sweep_with_synthetic_mapped_observations(self):
         core, events = self.make_core()
