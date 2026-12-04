@@ -139,6 +139,34 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(pulse['action'], 'forward')
         self.assertEqual(pulse['ticks'], 6)
 
+    def test_lane_change_turns_translates_then_turns_back(self):
+        core, events = self.make_core()
+        lane_end_x, lane_end_y = core.points[1]
+        core.localizer.position_anchored = False
+        core.localizer.x[:3] = [lane_end_x - .04, lane_end_y, 0.]
+
+        for tick in range(1, 401):
+            core.step(tick * PERIOD)
+            if core.target == 3 and core.motion[0] > 0:
+                break
+
+        connector_actions = [fields['action'] for event, fields in events
+                             if event == 'pulse' and fields['waypoint'] == 2]
+        return_actions = [fields['action'] for event, fields in events
+                          if event == 'pulse' and fields['waypoint'] == 3]
+        for actions in (connector_actions, return_actions):
+            first_forward = actions.index('forward')
+            self.assertGreater(first_forward, 0)
+            self.assertTrue(all(action == 'left' for action in actions[:first_forward]))
+        connector_move = next(fields for event, fields in events
+                              if event == 'pulse_end' and fields['lane'] == 1 and not fields['turn'])
+        self.assertAlmostEqual(connector_move['start_pose'][2], math.pi / 2, delta=.10)
+        lane_start = next(fields['pose'] for event, fields in events
+                          if event == 'lane_start' and fields['lane'] == 1)
+        self.assertAlmostEqual(lane_start[1], core.points[2][1], delta=.015)
+        self.assertAlmostEqual(lane_start[0], lane_end_x - .04, delta=.015)
+        self.assertAlmostEqual(abs(core.pose[2]), math.pi, delta=.10)
+
     def test_missing_tag_keeps_advancing_past_old_scan_timeout(self):
         core, events = self.make_core()
         core.step(.61)

@@ -1,6 +1,9 @@
 """Follow coverage waypoints with the HW4 navigator and record lane progress."""
 
+import math
+
 from robot_control.hw4.control import DEFAULTS as HW4_DEFAULTS, NavigationCore
+from robot_control.slam.trajectory import action_to_heading
 
 DEFAULTS = dict(
     HW4_DEFAULTS,
@@ -19,6 +22,7 @@ class CoverageCore(NavigationCore):
             raise ValueError('Drive requires a measured course and footprint (surveyed: true)')
         self.lanes = course.lanes
         self.completed_lanes = 0
+        self.aligned_lane_target = None
         self.pulse_start = None
         self.report = record or (lambda event, **fields: None)
         super().__init__(course.geometry, drive=drive, settings=dict(DEFAULTS, **(settings or {})),
@@ -27,6 +31,36 @@ class CoverageCore(NavigationCore):
     @property
     def pose(self):
         return self.localizer.x[:3].tolist()
+
+    def waypoint_action(self, waypoint):
+        if self.target == 1 or self.target == self.aligned_lane_target:
+            return super().waypoint_action(waypoint)
+
+        previous = self.points[self.target - 1]
+        dx, dy = waypoint[0] - previous[0], waypoint[1] - previous[1]
+        length = math.hypot(dx, dy)
+        if not length:
+            return super().waypoint_action(waypoint)
+
+        x, y, heading = self.pose
+        remaining = ((waypoint[0] - x) * dx + (waypoint[1] - y) * dy) / length
+        connector = self.target % 2 == 0
+        if connector:
+            # Complete the short cross-lane move to within half a minimum forward pulse.
+            tolerance = min(self.course.waypoint_tolerance,
+                            self.cfg['forward_speed_mps'] * self.cfg['min_pulse_s'] / 2)
+            if remaining <= tolerance:
+                return 'arrived', remaining
+        elif remaining <= self.course.waypoint_tolerance:
+            return super().waypoint_action(waypoint)
+
+        # Face the planned segment even if the estimated pose is offset from its start.
+        action, error = action_to_heading(heading, math.atan2(dy, dx), self.cfg['heading_tolerance_rad'])
+        if action != 'arrived':
+            return action, error
+        if not connector:
+            self.aligned_lane_target = self.target
+        return 'forward', remaining
 
     def record_coverage(self, event, **fields):
         if event == 'pulse':

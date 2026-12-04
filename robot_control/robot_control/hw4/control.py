@@ -307,6 +307,10 @@ class NavigationCore:
             self.decide(now)
         return self.wheels
 
+    def waypoint_action(self, waypoint):
+        return action_to_goal(self.localizer.x[:3], waypoint,
+                              self.course.waypoint_tolerance, self.cfg['heading_tolerance_rad'])
+
     def decide(self, now):
         c = self.cfg
         point = tuple(self.localizer.x[:2])
@@ -318,8 +322,7 @@ class NavigationCore:
             return
         points = self.points
         waypoint = points[self.target]
-        action, error = action_to_goal(self.localizer.x[:3], waypoint,
-                                       self.course.waypoint_tolerance, c['heading_tolerance_rad'])
+        action, error = self.waypoint_action(waypoint)
         if action == 'arrived':
             self.arrive(now, points, point, minimum)
             return
